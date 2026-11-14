@@ -1,1 +1,132 @@
-{% extends 'base.html' %}{% block title %}ISSUE DETAIL{% endblock %}{% block page_title %}ISSUE DETAIL{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>ISSUE DETAIL</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Transaction #{{ record.id }}{% endblock %}
+{% block page_title %}Transaction Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Transaction #{{ record.id }}</h1>
+    <p>Issued on {{ record.issue_date|date:"d M Y" }}</p>
+  </div>
+  <div class="d-flex gap-sm">
+    {% if user.is_staff and record.status == 'issued' %}
+      <a href="{% url 'circulation:return_book' pk=record.pk %}" class="btn btn-primary">📥 Return Book</a>
+    {% endif %}
+    {% if user.is_staff %}
+      <a href="{% url 'circulation:issue_list' %}" class="btn btn-ghost">← All Issues</a>
+    {% else %}
+      <a href="{% url 'circulation:history' %}" class="btn btn-ghost">← My History</a>
+    {% endif %}
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 2fr 1fr; gap:var(--space-lg); align-items:start;">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📖 Checkout Information</span>
+      {% if record.status == 'returned' %}
+        <span class="badge badge-gray">Returned</span>
+      {% elif record.due_date < today %}
+        <span class="badge badge-red">Overdue</span>
+      {% else %}
+        <span class="badge badge-green">Active Issue</span>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      <dl style="display:grid; grid-template-columns:140px 1fr; gap:.75rem 1rem; font-size:var(--text-sm);">
+        <dt style="color:var(--text-muted); font-weight:600;">Book Title</dt>
+        <dd>
+          <a href="{% url 'books:book_detail' pk=record.book_copy.book.pk %}" style="font-weight:700;">
+            {{ record.book_copy.book.title }}
+          </a>
+        </dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Copy Barcode</dt>
+        <dd><code style="font-family:var(--font-mono); font-weight:700;">{{ record.book_copy.copy_code }}</code></dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Student</dt>
+        <dd>
+          {% if user.is_staff %}
+            <a href="{% url 'accounts:student_detail' pk=record.student.pk %}">
+              {{ record.student.full_name }} ({{ record.student.student_id }})
+            </a>
+          {% else %}
+            {{ record.student.full_name }}
+          {% endif %}
+        </dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Department</dt>
+        <dd>{{ record.student.department }}</dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Issue Date</dt>
+        <dd>{{ record.issue_date|date:"d M Y" }}</dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Due Date</dt>
+        <dd><strong>{{ record.due_date|date:"d M Y" }}</strong></dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Return Date</dt>
+        <dd>
+          {% if record.return_date %}
+            {{ record.return_date|date:"d M Y" }}
+          {% else %}
+            <span style="color:var(--text-muted);">Not returned yet</span>
+          {% endif %}
+        </dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Processed By</dt>
+        <dd>{{ record.issued_by.get_full_name|default:record.issued_by.username|default:"System" }}</dd>
+
+        {% if record.remarks %}
+        <dt style="color:var(--text-muted); font-weight:600;">Remarks</dt>
+        <dd style="white-space:pre-wrap;">{{ record.remarks }}</dd>
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+
+  <!-- Fine Card -->
+  <div style="display:flex; flex-direction:column; gap:var(--space-lg);">
+    {% if record.fine %}
+    <div class="card" style="border-color:var(--danger);">
+      <div class="card-header" style="background:#fef2f2;">
+        <span class="card-title text-danger">💰 Associated Fine</span>
+        {% if record.fine.is_paid %}
+          <span class="badge badge-green">Paid</span>
+        {% elif record.fine.is_waived %}
+          <span class="badge badge-gray">Waived</span>
+        {% else %}
+          <span class="badge badge-red">Unpaid</span>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div style="font-size:var(--text-2xl); font-weight:800; color:var(--text); margin-bottom:4px;">
+          ₹{{ record.fine.amount }}
+        </div>
+        <p style="font-size:var(--text-xs); color:var(--text-muted); margin-bottom:12px;">
+          Overdue by {{ record.fine.days_overdue }} day{{ record.fine.days_overdue|pluralize }}
+        </p>
+        <a href="{% url 'fines:fine_detail' pk=record.fine.pk %}" class="btn btn-outline btn-sm w-100">
+          View Fine Details →
+        </a>
+      </div>
+    </div>
+    {% elif record.status == 'issued' and record.due_date < today %}
+    <div class="card" style="background:#fffbeb; border-color:var(--warning);">
+      <div class="card-header" style="background:#fef3c7;">
+        <span class="card-title" style="color:var(--warning);">⚠️ Currently Overdue</span>
+      </div>
+      <div class="card-body">
+        <p style="font-size:var(--text-sm);">
+          This book is currently <strong>{{ record.days_overdue }} day(s) overdue</strong>.
+        </p>
+        <p style="font-size:var(--text-xs); color:var(--text-muted); margin-top:4px;">
+          Overdue fine will be officially assessed when the book is returned at circulation.
+        </p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

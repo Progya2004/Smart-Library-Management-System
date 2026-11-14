@@ -1,1 +1,74 @@
-{% extends 'base.html' %}{% block title %}OVERDUE LIST{% endblock %}{% block page_title %}OVERDUE LIST{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>OVERDUE LIST</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Overdue Books{% endblock %}
+{% block page_title %}Overdue Tracking{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>⚠️ Overdue Books</h1>
+    <p>{{ total_count }} checked-out book{{ total_count|pluralize }} past their scheduled return date</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Book Title & Barcode</th>
+          <th>Borrowing Student</th>
+          <th>Due Date</th>
+          <th>Days Overdue</th>
+          <th>Est. Fine</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for issue in overdue_issues %}
+        <tr style="background:#fff5f5;">
+          <td>
+            <strong>{{ issue.book_copy.book.title }}</strong>
+            <div style="font-size:var(--text-xs); color:var(--text-muted); font-family:var(--font-mono);">
+              {{ issue.book_copy.copy_code }}
+            </div>
+          </td>
+          <td>
+            <a href="{% url 'accounts:student_detail' pk=issue.student.pk %}" style="font-weight:600;">
+              {{ issue.student.full_name }}
+            </a>
+            <div style="font-size:var(--text-xs); color:var(--text-muted);">
+              ID: {{ issue.student.student_id }} · {{ issue.student.phone|default:"No phone" }}
+            </div>
+          </td>
+          <td style="font-weight:600; color:var(--danger);">{{ issue.due_date|date:"d M Y" }}</td>
+          <td>
+            <span class="badge badge-red" style="font-size:var(--text-sm);">
+              {{ issue.days_overdue }} days late
+            </span>
+          </td>
+          <td style="font-weight:700; color:var(--danger);">
+            ₹{{ issue.days_overdue|floatformat:0 }}0.00
+          </td>
+          <td>
+            <div class="d-flex gap-sm">
+              <a href="{% url 'circulation:return_book' pk=issue.pk %}" class="btn btn-primary btn-sm">📥 Check In</a>
+              <a href="{% url 'circulation:issue_detail' pk=issue.pk %}" class="btn btn-ghost btn-sm">Details</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">🎉</div>
+              <h3>No overdue books!</h3>
+              <p>All active loans are on schedule.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

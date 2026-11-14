@@ -1,1 +1,112 @@
-{% extends 'base.html' %}{% block title %}HISTORY{% endblock %}{% block page_title %}HISTORY{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>HISTORY</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{% if is_staff %}Circulation History{% else %}My Borrowing History{% endif %}{% endblock %}
+{% block page_title %}{% if is_staff %}Circulation History{% else %}My Borrowing History{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{% if is_staff %}Complete Circulation History{% else %}My Borrowing History{% endif %}</h1>
+    <p>Archive of all historical checkouts and returns</p>
+  </div>
+</div>
+
+{% if is_staff %}
+<div class="card mb-lg">
+  <div class="card-body" style="padding: var(--space-md) var(--space-xl);">
+    <form method="get" class="search-bar">
+      <div class="search-input-wrapper">
+        <span class="search-icon">🔍</span>
+        <input type="text" name="q" value="{{ q }}" class="form-input" placeholder="Search by title, barcode, student ID/name..." />
+      </div>
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if q %}<a href="{% url 'circulation:history' %}" class="btn btn-ghost">Reset</a>{% endif %}
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Book Title & Barcode</th>
+          {% if is_staff %}<th>Student</th>{% endif %}
+          <th>Issue Date</th>
+          <th>Due Date</th>
+          <th>Return Date</th>
+          <th>Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in page_obj %}
+        <tr>
+          <td>
+            <strong>{{ record.book_copy.book.title }}</strong>
+            <div style="font-size:var(--text-xs); color:var(--text-muted); font-family:var(--font-mono);">
+              {{ record.book_copy.copy_code }}
+            </div>
+          </td>
+          {% if is_staff %}
+          <td>
+            <a href="{% url 'accounts:student_detail' pk=record.student.pk %}" style="font-weight:600;">
+              {{ record.student.full_name }}
+            </a>
+            <div style="font-size:var(--text-xs); color:var(--text-muted);">
+              {{ record.student.student_id }}
+            </div>
+          </td>
+          {% endif %}
+          <td>{{ record.issue_date|date:"d M Y" }}</td>
+          <td>{{ record.due_date|date:"d M Y" }}</td>
+          <td>
+            {% if record.return_date %}
+              {{ record.return_date|date:"d M Y" }}
+            {% else %}
+              <span class="badge badge-blue">Still Out</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if record.status == 'returned' %}
+              <span class="badge badge-gray">Returned</span>
+            {% elif record.due_date < today %}
+              <span class="badge badge-red">Overdue</span>
+            {% else %}
+              <span class="badge badge-green">Active</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'circulation:issue_detail' pk=record.pk %}" class="btn btn-ghost btn-sm">View</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="{% if is_staff %}7{% else %}6{% endif %}">
+            <div class="empty-state">
+              <div class="empty-icon">📜</div>
+              <h3>No borrowing history found</h3>
+              <p>Borrowings will appear here once books are checked out.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer">
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}" class="page-link">‹</a>
+      {% endif %}
+      <span class="page-link active">{{ page_obj.number }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ q }}" class="page-link">›</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

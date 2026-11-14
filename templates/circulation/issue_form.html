@@ -1,1 +1,72 @@
-{% extends 'base.html' %}{% block title %}ISSUE FORM{% endblock %}{% block page_title %}ISSUE FORM{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>ISSUE FORM</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p>Check out a physical book copy to an active student account</p>
+  </div>
+  <a href="{% url 'circulation:issue_list' %}" class="btn btn-ghost">← Back to Circulation</a>
+</div>
+
+<div class="card" style="max-width: 650px;">
+  <div class="card-header">
+    <span class="card-title">📖 Checkout Details</span>
+  </div>
+  <div class="card-body">
+
+    {% if form.non_field_errors %}
+      {% for err in form.non_field_errors %}
+        <div class="alert alert-error">{{ err }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Student ID <span class="required">*</span></label>
+        {{ form.student_id }}
+        <p class="form-hint">E.g., STU2024001. Must be an active registered student.</p>
+        {% for err in form.student_id.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Book Copy Barcode / Accession Code <span class="required">*</span></label>
+        {{ form.copy_code }}
+        <p class="form-hint">Scan the barcode on the physical book copy.</p>
+        {% for err in form.copy_code.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Issue Date <span class="required">*</span></label>
+          {{ form.issue_date }}
+          {% for err in form.issue_date.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Due Date <span class="required">*</span></label>
+          {{ form.due_date }}
+          <p class="form-hint">Precalculated based on standard loan duration.</p>
+          {% for err in form.due_date.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Checkout Remarks</label>
+        {{ form.remarks }}
+        {% for err in form.remarks.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="d-flex gap-sm mt-lg">
+        <button type="submit" class="btn btn-primary">
+          ✅ Confirm & Issue Book
+        </button>
+        <a href="{% url 'circulation:issue_list' %}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

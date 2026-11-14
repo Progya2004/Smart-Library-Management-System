@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Process Book Return{% endblock %}
+{% block page_title %}Process Book Return{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Return Book</h1>
+    <p>Check in book copy <code>{{ record.book_copy.copy_code }}</code></p>
+  </div>
+  <a href="{% url 'circulation:issue_list' %}" class="btn btn-ghost">← Back to Circulation</a>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--space-lg); align-items:start;">
+
+  <!-- Return Form -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📥 Return Inspection & Check-in</span>
+    </div>
+    <div class="card-body">
+      {% if form.non_field_errors %}
+        {% for err in form.non_field_errors %}
+          <div class="alert alert-error">{{ err }}</div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label class="form-label">Return Date <span class="required">*</span></label>
+          {{ form.return_date }}
+          {% for err in form.return_date.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">{{ form.condition.label }} <span class="required">*</span></label>
+          {{ form.condition }}
+          <p class="form-hint">Inspect book condition upon return.</p>
+          {% for err in form.condition.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Return Remarks</label>
+          {{ form.remarks }}
+          {% for err in form.remarks.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+
+        <div class="d-flex gap-sm mt-lg">
+          <button type="submit" class="btn btn-primary">
+            📥 Complete Book Return
+          </button>
+          <a href="{% url 'circulation:issue_list' %}" class="btn btn-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Loan & Overdue Summary -->
+  <div style="display:flex; flex-direction:column; gap:var(--space-lg);">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 Loan Details</span>
+      </div>
+      <div class="card-body">
+        <dl style="display:grid; grid-template-columns:120px 1fr; gap:.5rem 1rem; font-size:var(--text-sm);">
+          <dt style="color:var(--text-muted); font-weight:600;">Book</dt>
+          <dd><strong>{{ record.book_copy.book.title }}</strong></dd>
+
+          <dt style="color:var(--text-muted); font-weight:600;">Barcode</dt>
+          <dd><code style="font-family:var(--font-mono);">{{ record.book_copy.copy_code }}</code></dd>
+
+          <dt style="color:var(--text-muted); font-weight:600;">Student</dt>
+          <dd>{{ record.student.full_name }} ({{ record.student.student_id }})</dd>
+
+          <dt style="color:var(--text-muted); font-weight:600;">Issue Date</dt>
+          <dd>{{ record.issue_date|date:"d M Y" }}</dd>
+
+          <dt style="color:var(--text-muted); font-weight:600;">Due Date</dt>
+          <dd><strong>{{ record.due_date|date:"d M Y" }}</strong></dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Fine Projection Card -->
+    {% if days_overdue > 0 %}
+    <div class="card" style="border-color:var(--danger); background:#fff5f5;">
+      <div class="card-header" style="background:#fef2f2;">
+        <span class="card-title text-danger">⚠️ Overdue Penalty Notice</span>
+      </div>
+      <div class="card-body">
+        <p style="font-size:var(--text-sm); margin-bottom:8px;">
+          This book is currently <strong>{{ days_overdue }} day{{ days_overdue|pluralize }} overdue</strong>.
+        </p>
+        <div style="font-size:var(--text-2xl); font-weight:800; color:var(--danger); margin-bottom:6px;">
+          Fine: ₹{{ estimated_fine|floatformat:2 }}
+        </div>
+        <p style="font-size:var(--text-xs); color:var(--text-muted);">
+          Calculated at the configured library daily penalty rate. A pending fine invoice will be generated on return.
+        </p>
+      </div>
+    </div>
+    {% else %}
+    <div class="card" style="border-color:var(--success); background:#f0fdf4;">
+      <div class="card-body text-success" style="font-weight:600; font-size:var(--text-sm);">
+        ✅ Returning on time — No overdue penalties apply.
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
