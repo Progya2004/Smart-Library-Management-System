@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Smart Library{% endblock %} — Smart Library System</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/main.css' %}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-wrapper">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">📚</div>
+      <div class="sidebar-logo-text">
+        SmartLib
+        <span>Library Management</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+
+      {% if user.is_authenticated %}
+        <span class="nav-section-label">Main</span>
+        <a href="{% url 'dashboard:index' %}" class="nav-link">
+          <span class="nav-icon">🏠</span> Dashboard
+        </a>
+
+        <span class="nav-section-label">Books</span>
+        <a href="{% url 'books:book_list' %}" class="nav-link">
+          <span class="nav-icon">📖</span> Book Catalogue
+        </a>
+
+        {% if user.is_staff %}
+          <a href="{% url 'books:author_list' %}" class="nav-link">
+            <span class="nav-icon">✍️</span> Authors
+          </a>
+          <a href="{% url 'books:publisher_list' %}" class="nav-link">
+            <span class="nav-icon">🏢</span> Publishers
+          </a>
+          <a href="{% url 'books:category_list' %}" class="nav-link">
+            <span class="nav-icon">🏷️</span> Categories
+          </a>
+
+          <span class="nav-section-label">Circulation</span>
+          <a href="{% url 'circulation:issue_list' %}" class="nav-link">
+            <span class="nav-icon">📋</span> Active Issues
+          </a>
+          <a href="{% url 'circulation:issue_book' %}" class="nav-link">
+            <span class="nav-icon">➕</span> Issue Book
+          </a>
+          <a href="{% url 'circulation:overdue_list' %}" class="nav-link">
+            <span class="nav-icon">⚠️</span> Overdue Books
+          </a>
+          <a href="{% url 'circulation:history' %}" class="nav-link">
+            <span class="nav-icon">🕐</span> History
+          </a>
+
+          <span class="nav-section-label">Finance</span>
+          <a href="{% url 'fines:fine_list' %}" class="nav-link">
+            <span class="nav-icon">💰</span> Fines
+          </a>
+          <a href="{% url 'reservations:reservation_list' %}" class="nav-link">
+            <span class="nav-icon">🔖</span> Reservations
+          </a>
+
+          <span class="nav-section-label">Students</span>
+          <a href="{% url 'accounts:student_list' %}" class="nav-link">
+            <span class="nav-icon">👥</span> All Students
+          </a>
+          <a href="{% url 'accounts:student_add' %}" class="nav-link">
+            <span class="nav-icon">➕</span> Add Student
+          </a>
+
+        {% else %}
+          <!-- Student-only links -->
+          <span class="nav-section-label">My Library</span>
+          <a href="{% url 'circulation:history' %}" class="nav-link">
+            <span class="nav-icon">📋</span> My Borrowings
+          </a>
+          <a href="{% url 'reservations:my_reservations' %}" class="nav-link">
+            <span class="nav-icon">🔖</span> My Reservations
+          </a>
+          <a href="{% url 'fines:fine_list' %}" class="nav-link">
+            <span class="nav-icon">💰</span> My Fines
+          </a>
+        {% endif %}
+
+        <span class="nav-section-label">Account</span>
+        <a href="{% url 'notifications:notification_list' %}" class="nav-link">
+          <span class="nav-icon">🔔</span> Notifications
+          {% if unread_notification_count > 0 %}
+            <span class="nav-badge">{{ unread_notification_count }}</span>
+          {% endif %}
+        </a>
+        <a href="{% url 'accounts:profile' %}" class="nav-link">
+          <span class="nav-icon">👤</span> My Profile
+        </a>
+      {% endif %}
+
+    </nav>
+
+    {% if user.is_authenticated %}
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar">
+          {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+        </div>
+        <div class="user-info">
+          <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+          <div class="user-role">{% if user.is_staff %}Librarian{% else %}Student{% endif %}</div>
+        </div>
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}" style="margin-top:.75rem;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost w-100" style="color:#c7d2fe;border-color:rgba(255,255,255,.2)">
+          🚪 Sign Out
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </aside>
+
+  <!-- ── Main Area ── -->
+  <div class="main-area">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Toggle sidebar">☰</button>
+        <div>
+          <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+          {% block breadcrumb %}{% endblock %}
+        </div>
+      </div>
+      <div class="topbar-right">
+        {% if user.is_authenticated %}
+          <a href="{% url 'notifications:notification_list' %}" class="topbar-btn" title="Notifications">
+            🔔
+            {% if unread_notification_count > 0 %}
+              <span class="topbar-badge">{{ unread_notification_count }}</span>
+            {% endif %}
+          </a>
+          <a href="{% url 'accounts:profile' %}" class="topbar-btn" title="My Profile">👤</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Flash messages -->
+    <div style="padding: 0 var(--space-xl);">
+      {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %}" role="alert">
+          <span>
+            {% if message.tags == 'error' %}❌{% elif message.tags == 'warning' %}⚠️{% elif message.tags == 'success' %}✅{% else %}ℹ️{% endif %}
+            {{ message }}
+          </span>
+          <button class="alert-close" aria-label="Close">×</button>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      {% block content %}{% endblock %}
+    </main>
+
+  </div><!-- .main-area -->
+</div><!-- .app-wrapper -->
+
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

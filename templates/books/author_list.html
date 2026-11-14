@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Authors{% endblock %}
+{% block page_title %}Authors Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Authors</h1>
+    <p>Manage authors registered in the library system</p>
+  </div>
+  <a href="{% url 'books:author_add' %}" class="btn btn-primary">➕ Add Author</a>
+</div>
+
+<div class="card mb-lg">
+  <div class="card-body" style="padding: var(--space-md) var(--space-xl);">
+    <form method="get" class="search-bar">
+      <div class="search-input-wrapper">
+        <span class="search-icon">🔍</span>
+        <input type="text" name="q" value="{{ q }}" class="form-input" placeholder="Search authors by name..." />
+      </div>
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if q %}<a href="{% url 'books:author_list' %}" class="btn btn-ghost">Reset</a>{% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Author Name</th>
+          <th>Biography</th>
+          <th>Books in Library</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for author in page_obj %}
+        <tr>
+          <td><strong>{{ author.name }}</strong></td>
+          <td style="color:var(--text-muted); max-width:350px;">{{ author.bio|truncatechars:100|default:"—" }}</td>
+          <td><span class="badge badge-blue">{{ author.num_books }} book{{ author.num_books|pluralize }}</span></td>
+          <td>
+            <div class="d-flex gap-sm">
+              <a href="{% url 'books:author_edit' pk=author.pk %}" class="btn btn-outline btn-sm">Edit</a>
+              <form method="post" action="{% url 'books:author_delete' pk=author.pk %}"
+                    data-confirm="Delete author {{ author.name }}?" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost btn-sm text-danger" {% if author.num_books > 0 %}disabled title="Cannot delete author with books"{% endif %}>
+                  Delete
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4">
+            <div class="empty-state">
+              <div class="empty-icon">✍️</div>
+              <h3>No authors found</h3>
+              <p>Add your first author to start cataloging books.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer">
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}" class="page-link">‹</a>
+      {% endif %}
+      <span class="page-link active">{{ page_obj.number }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ q }}" class="page-link">›</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

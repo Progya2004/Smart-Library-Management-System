@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>My Profile</h1>
+</div>
+
+<div class="card" style="max-width:600px;">
+  <div class="card-header">
+    <div class="d-flex align-center gap-md">
+      <div class="user-avatar" style="width:56px;height:56px;font-size:1.25rem;background:var(--primary);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;">
+        {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+      </div>
+      <div>
+        <div style="font-size:var(--text-xl);font-weight:700;">{{ user.get_full_name|default:user.username }}</div>
+        <div style="color:var(--text-muted);font-size:var(--text-sm);">{% if user.is_staff %}Librarian / Admin{% else %}Student{% endif %}</div>
+      </div>
+    </div>
+  </div>
+  <div class="card-body">
+    <dl style="display:grid;grid-template-columns:140px 1fr;gap:.75rem 1rem;font-size:var(--text-sm);">
+      <dt style="color:var(--text-muted);font-weight:600;">Username</dt>
+      <dd>{{ user.username }}</dd>
+      <dt style="color:var(--text-muted);font-weight:600;">Email</dt>
+      <dd>{{ user.email }}</dd>
+      <dt style="color:var(--text-muted);font-weight:600;">First Name</dt>
+      <dd>{{ user.first_name|default:"—" }}</dd>
+      <dt style="color:var(--text-muted);font-weight:600;">Last Name</dt>
+      <dd>{{ user.last_name|default:"—" }}</dd>
+      <dt style="color:var(--text-muted);font-weight:600;">Member Since</dt>
+      <dd>{{ user.date_joined|date:"d M Y" }}</dd>
+      {% if profile %}
+        <dt style="color:var(--text-muted);font-weight:600;">Student ID</dt>
+        <dd><code style="font-family:var(--font-mono);">{{ profile.student_id }}</code></dd>
+        <dt style="color:var(--text-muted);font-weight:600;">Department</dt>
+        <dd>{{ profile.department }}</dd>
+        <dt style="color:var(--text-muted);font-weight:600;">Phone</dt>
+        <dd>{{ profile.phone|default:"—" }}</dd>
+      {% endif %}
+    </dl>
+  </div>
+</div>
+{% endblock %}

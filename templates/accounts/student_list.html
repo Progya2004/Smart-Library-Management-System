@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>All Students</h1>
+    <p>{{ total_count }} student{{ total_count|pluralize }} registered</p>
+  </div>
+  <a href="{% url 'accounts:student_add' %}" class="btn btn-primary">➕ Add Student</a>
+</div>
+
+<!-- Search & Filter bar -->
+<div class="card mb-lg">
+  <div class="card-body" style="padding: var(--space-md) var(--space-xl);">
+    <form method="get" class="search-bar">
+      <div class="search-input-wrapper">
+        <span class="search-icon">🔍</span>
+        <input type="text" name="q" value="{{ query }}" class="form-input"
+               placeholder="Search by name, email, or student ID…" />
+      </div>
+      <select name="dept" class="form-input" style="width:auto; min-width:180px;">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d }}" {% if d == dept %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-input" style="width:auto; min-width:140px;">
+        <option value="">All Status</option>
+        <option value="active"   {% if status == 'active'   %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if query or dept or status %}
+        <a href="{% url 'accounts:student_list' %}" class="btn btn-ghost">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="card">
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Student ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Phone</th>
+          <th>Status</th>
+          <th>Registered</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in page_obj %}
+        <tr>
+          <td><code style="font-family:var(--font-mono);font-size:var(--text-xs);">{{ student.student_id }}</code></td>
+          <td>
+            <a href="{% url 'accounts:student_detail' pk=student.pk %}" style="font-weight:600;color:var(--text);">
+              {{ student.full_name }}
+            </a>
+          </td>
+          <td style="color:var(--text-muted);">{{ student.email }}</td>
+          <td>{{ student.department }}</td>
+          <td style="color:var(--text-muted);">{{ student.phone|default:"—" }}</td>
+          <td>
+            {% if student.account_active %}
+              <span class="badge badge-green">Active</span>
+            {% else %}
+              <span class="badge badge-red">Inactive</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--text-muted);font-size:var(--text-xs);">
+            {{ student.registered_at|date:"d M Y" }}
+          </td>
+          <td>
+            <div class="d-flex gap-sm">
+              <a href="{% url 'accounts:student_detail' pk=student.pk %}" class="btn btn-ghost btn-sm">View</a>
+              <a href="{% url 'accounts:student_edit' pk=student.pk %}" class="btn btn-outline btn-sm">Edit</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8">
+            <div class="empty-state">
+              <div class="empty-icon">👥</div>
+              <h3>No students found</h3>
+              <p>{% if query %}Try a different search term.{% else %}Add your first student to get started.{% endif %}</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer">
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ query }}&dept={{ dept }}&status={{ status }}" class="page-link">‹</a>
+      {% else %}
+        <span class="page-link disabled">‹</span>
+      {% endif %}
+
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="page-link active">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?page={{ num }}&q={{ query }}&dept={{ dept }}&status={{ status }}" class="page-link">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ query }}&dept={{ dept }}&status={{ status }}" class="page-link">›</a>
+      {% else %}
+        <span class="page-link disabled">›</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

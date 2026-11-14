@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Publishers{% endblock %}
+{% block page_title %}Publishers Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Publishers</h1>
+    <p>Manage publishing houses and imprints</p>
+  </div>
+  <a href="{% url 'books:publisher_add' %}" class="btn btn-primary">➕ Add Publisher</a>
+</div>
+
+<div class="card mb-lg">
+  <div class="card-body" style="padding: var(--space-md) var(--space-xl);">
+    <form method="get" class="search-bar">
+      <div class="search-input-wrapper">
+        <span class="search-icon">🔍</span>
+        <input type="text" name="q" value="{{ q }}" class="form-input" placeholder="Search publishers..." />
+      </div>
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if q %}<a href="{% url 'books:publisher_list' %}" class="btn btn-ghost">Reset</a>{% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Publisher Name</th>
+          <th>Address</th>
+          <th>Website</th>
+          <th>Books</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pub in page_obj %}
+        <tr>
+          <td><strong>{{ pub.name }}</strong></td>
+          <td style="color:var(--text-muted);">{{ pub.address|default:"—" }}</td>
+          <td>
+            {% if pub.website %}
+              <a href="{{ pub.website }}" target="_blank" rel="noopener">{{ pub.website }}</a>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td><span class="badge badge-blue">{{ pub.num_books }} book{{ pub.num_books|pluralize }}</span></td>
+          <td>
+            <div class="d-flex gap-sm">
+              <a href="{% url 'books:publisher_edit' pk=pub.pk %}" class="btn btn-outline btn-sm">Edit</a>
+              <form method="post" action="{% url 'books:publisher_delete' pk=pub.pk %}"
+                    data-confirm="Delete publisher {{ pub.name }}?" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost btn-sm text-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5">
+            <div class="empty-state">
+              <div class="empty-icon">🏢</div>
+              <h3>No publishers found</h3>
+              <p>Add a publisher to categorize books by publishing house.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer">
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}" class="page-link">‹</a>
+      {% endif %}
+      <span class="page-link active">{{ page_obj.number }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ q }}" class="page-link">›</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

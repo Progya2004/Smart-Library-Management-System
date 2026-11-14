@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile.full_name }}{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ profile.full_name }}</h1>
+    <p>{{ profile.student_id }} · {{ profile.department }}</p>
+  </div>
+  <div class="d-flex gap-sm">
+    <a href="{% url 'accounts:student_edit' pk=profile.pk %}" class="btn btn-outline">✏️ Edit</a>
+    <form method="post" action="{% url 'accounts:student_toggle' pk=profile.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn {% if profile.account_active %}btn-ghost{% else %}btn-success{% endif %}"
+              data-confirm="{% if profile.account_active %}Deactivate this student's library access?{% else %}Reactivate this student's library access?{% endif %}">
+        {% if profile.account_active %}🚫 Deactivate{% else %}✅ Activate{% endif %}
+      </button>
+    </form>
+    <a href="{% url 'accounts:student_list' %}" class="btn btn-ghost">← Back</a>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-lg);align-items:start;">
+
+  <!-- Profile card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">👤 Profile Information</span>
+      {% if profile.account_active %}
+        <span class="badge badge-green">Active</span>
+      {% else %}
+        <span class="badge badge-red">Inactive</span>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      <table style="width:100%;border-collapse:collapse;">
+        {% for label, value in profile_data.items %}{% endfor %}
+      </table>
+      <dl style="display:grid;grid-template-columns:140px 1fr;gap:.5rem 1rem;font-size:var(--text-sm);">
+        <dt style="color:var(--text-muted);font-weight:600;">Student ID</dt>
+        <dd><code style="font-family:var(--font-mono);">{{ profile.student_id }}</code></dd>
+        <dt style="color:var(--text-muted);font-weight:600;">Full Name</dt>
+        <dd>{{ profile.full_name }}</dd>
+        <dt style="color:var(--text-muted);font-weight:600;">Email</dt>
+        <dd>{{ profile.email }}</dd>
+        <dt style="color:var(--text-muted);font-weight:600;">Phone</dt>
+        <dd>{{ profile.phone|default:"—" }}</dd>
+        <dt style="color:var(--text-muted);font-weight:600;">Department</dt>
+        <dd>{{ profile.department }}</dd>
+        <dt style="color:var(--text-muted);font-weight:600;">Registered</dt>
+        <dd>{{ profile.registered_at|date:"d M Y, g:i A" }}</dd>
+        <dt style="color:var(--text-muted);font-weight:600;">Username</dt>
+        <dd>{{ profile.user.username }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <!-- Quick stats -->
+  <div style="display:flex;flex-direction:column;gap:var(--space-lg);">
+    <div class="stat-card">
+      <div class="stat-icon blue">📋</div>
+      <div class="stat-info">
+        <div class="stat-value">{{ active_issues|length }}</div>
+        <div class="stat-label">Active Borrowings</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red">💰</div>
+      <div class="stat-info">
+        <div class="stat-value">₹{{ profile.get_pending_fines_total }}</div>
+        <div class="stat-label">Pending Fines</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Active Issues -->
+{% if active_issues %}
+<div class="card mt-lg">
+  <div class="card-header">
+    <span class="card-title">📋 Currently Borrowed</span>
+    <a href="{% url 'circulation:issue_list' %}?student={{ profile.pk }}" class="btn btn-ghost btn-sm">View All</a>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead><tr><th>Book</th><th>Issued</th><th>Due Date</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for issue in active_issues %}
+        <tr>
+          <td><strong>{{ issue.book_copy.book.title }}</strong></td>
+          <td>{{ issue.issue_date|date:"d M Y" }}</td>
+          <td>{{ issue.due_date|date:"d M Y" }}</td>
+          <td>
+            {% if issue.due_date < today %}
+              <span class="badge badge-red">Overdue</span>
+            {% else %}
+              <span class="badge badge-green">On Time</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Danger zone -->
+<div class="card mt-lg" style="border-color:var(--danger);">
+  <div class="card-header" style="background:#fef2f2;">
+    <span class="card-title" style="color:var(--danger);">⚠️ Danger Zone</span>
+  </div>
+  <div class="card-body">
+    <p class="text-sm text-muted mb-md">
+      Permanently delete this student account. This action cannot be undone.
+      Students with active issues cannot be deleted.
+    </p>
+    <form method="post" action="{% url 'accounts:student_delete' pk=profile.pk %}"
+          data-confirm="Permanently delete {{ profile.full_name }}'s account? This action cannot be undone.">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">🗑️ Delete Account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

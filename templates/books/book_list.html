@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}Book Catalogue{% endblock %}
+{% block page_title %}Book Catalogue{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Book Catalogue</h1>
+    <p>{{ total_count }} title{{ total_count|pluralize }} found in library collection</p>
+  </div>
+  {% if user.is_staff %}
+  <a href="{% url 'books:book_add' %}" class="btn btn-primary">➕ Add Book</a>
+  {% endif %}
+</div>
+
+<!-- Search & Filtering Controls -->
+<div class="card mb-lg">
+  <div class="card-body" style="padding: var(--space-md) var(--space-xl);">
+    <form method="get" class="search-bar" style="gap: var(--space-sm);">
+      <div class="search-input-wrapper" style="min-width: 240px;">
+        <span class="search-icon">🔍</span>
+        <input type="text" name="q" value="{{ q }}" class="form-input"
+               placeholder="Search by title, author, ISBN..." />
+      </div>
+
+      <select name="category" class="form-input" style="width:auto; min-width:160px;">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if cat.id|stringformat:"s" == selected_cat %}selected{% endif %}>
+            {{ cat.name }} ({{ cat.num_books }})
+          </option>
+        {% endfor %}
+      </select>
+
+      <select name="availability" class="form-input" style="width:auto; min-width:140px;">
+        <option value="">All Status</option>
+        <option value="available" {% if selected_avail == 'available' %}selected{% endif %}>Available Now</option>
+        <option value="unavailable" {% if selected_avail == 'unavailable' %}selected{% endif %}>Out of Stock</option>
+      </select>
+
+      <select name="year" class="form-input" style="width:auto; min-width:130px;">
+        <option value="">All Years</option>
+        {% for y in years %}
+          <option value="{{ y }}" {% if y|stringformat:"s" == selected_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="sort" class="form-input" style="width:auto; min-width:150px;">
+        <option value="-date_added" {% if selected_sort == '-date_added' %}selected{% endif %}>Newest First</option>
+        <option value="title" {% if selected_sort == 'title' %}selected{% endif %}>Title (A-Z)</option>
+        <option value="-title" {% if selected_sort == '-title' %}selected{% endif %}>Title (Z-A)</option>
+        <option value="author" {% if selected_sort == 'author' %}selected{% endif %}>Author (A-Z)</option>
+        <option value="-year" {% if selected_sort == '-year' %}selected{% endif %}>Year (Latest)</option>
+      </select>
+
+      <button type="submit" class="btn btn-primary">Filter</button>
+      {% if q or selected_cat or selected_avail or selected_year or selected_sort != '-date_added' %}
+        <a href="{% url 'books:book_list' %}" class="btn btn-ghost">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<!-- Books Table/Grid -->
+<div class="card">
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Title & ISBN</th>
+          <th>Author</th>
+          <th>Category</th>
+          <th>Year</th>
+          <th>Copies Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for book in page_obj %}
+        <tr>
+          <td>
+            <a href="{% url 'books:book_detail' pk=book.pk %}" style="font-weight:700; color:var(--text); font-size:var(--text-base);">
+              {{ book.title }}
+            </a>
+            <div style="font-size:var(--text-xs); color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">
+              ISBN: {{ book.isbn }}
+            </div>
+          </td>
+          <td>{{ book.author.name }}</td>
+          <td>
+            {% if book.category %}
+              <span class="badge badge-purple">{{ book.category.name }}</span>
+            {% else %}
+              <span style="color:var(--text-light); font-size:var(--text-xs);">—</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--text-muted);">{{ book.publication_year|default:"—" }}</td>
+          <td>
+            {% if book.available_copies > 0 %}
+              <span class="badge badge-green">{{ book.available_copies }} of {{ book.total_copies }} available</span>
+            {% elif book.total_copies > 0 %}
+              <span class="badge badge-red">All {{ book.total_copies }} borrowed</span>
+            {% else %}
+              <span class="badge badge-gray">No physical copies</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-sm">
+              <a href="{% url 'books:book_detail' pk=book.pk %}" class="btn btn-ghost btn-sm">Details</a>
+              {% if user.is_staff %}
+                <a href="{% url 'books:book_edit' pk=book.pk %}" class="btn btn-outline btn-sm">Edit</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">📖</div>
+              <h3>No books matching your criteria</h3>
+              <p>Try clearing filters or search for another term.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer">
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&category={{ selected_cat }}&availability={{ selected_avail }}&year={{ selected_year }}&sort={{ selected_sort }}" class="page-link">‹</a>
+      {% else %}
+        <span class="page-link disabled">‹</span>
+      {% endif %}
+
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="page-link active">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?page={{ num }}&q={{ q }}&category={{ selected_cat }}&availability={{ selected_avail }}&year={{ selected_year }}&sort={{ selected_sort }}" class="page-link">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&category={{ selected_cat }}&availability={{ selected_avail }}&year={{ selected_year }}&sort={{ selected_sort }}" class="page-link">›</a>
+      {% else %}
+        <span class="page-link disabled">›</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

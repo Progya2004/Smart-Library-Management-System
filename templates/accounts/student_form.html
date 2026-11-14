@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p>{% if action == 'Add' %}Create a new student account{% else %}Update student information{% endif %}</p>
+  </div>
+  <a href="{% url 'accounts:student_list' %}" class="btn btn-ghost">← Back to Students</a>
+</div>
+
+<div class="card" style="max-width: 720px;">
+  <div class="card-header">
+    <span class="card-title">{{ title }}</span>
+  </div>
+  <div class="card-body">
+
+    {% if form.non_field_errors %}
+      {% for err in form.non_field_errors %}
+        <div class="alert alert-error">{{ err }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">First Name <span class="required">*</span></label>
+          {{ form.first_name }}
+          {% for err in form.first_name.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name <span class="required">*</span></label>
+          {{ form.last_name }}
+          {% for err in form.last_name.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+
+      {% if action == 'Add' %}
+      <div class="form-group">
+        <label class="form-label">Username <span class="required">*</span></label>
+        {{ form.username }}
+        {% for err in form.username.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label">Email Address <span class="required">*</span></label>
+        {{ form.email }}
+        {% for err in form.email.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Student ID <span class="required">*</span></label>
+          {{ form.student_id }}
+          {% for err in form.student_id.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          {{ form.phone }}
+          {% for err in form.phone.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Department <span class="required">*</span></label>
+        {{ form.department }}
+        {% for err in form.department.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      {% if action == 'Add' %}
+      <div class="form-group">
+        <label class="form-label">Password <span class="required">*</span></label>
+        {{ form.password }}
+        {% if form.password.help_text %}
+          <p class="form-hint">{{ form.password.help_text }}</p>
+        {% endif %}
+        {% for err in form.password.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="d-flex gap-sm" style="margin-top:var(--space-lg);">
+        <button type="submit" class="btn btn-primary">
+          {% if action == 'Add' %}➕ Add Student{% else %}💾 Save Changes{% endif %}
+        </button>
+        <a href="{% url 'accounts:student_list' %}" class="btn btn-ghost">Cancel</a>
+        {% if action == 'Edit' and profile %}
+          <form method="post" action="{% url 'accounts:student_delete' pk=profile.pk %}"
+                data-confirm="Permanently delete {{ profile.full_name }}? This cannot be undone."
+                style="margin-left:auto;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">🗑️ Delete Account</button>
+          </form>
+        {% endif %}
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}
