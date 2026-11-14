@@ -1,0 +1,4 @@
+Django==5.1.4
+PyMySQL==1.2.4
+python-decouple==3.8
+django-widget-tweaks==1.5.0
