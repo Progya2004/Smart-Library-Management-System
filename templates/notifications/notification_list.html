@@ -1,1 +1,87 @@
-{% extends 'base.html' %}{% block title %}NOTIFICATION LIST{% endblock %}{% block page_title %}NOTIFICATION LIST{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>NOTIFICATION LIST</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications Inbox{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Notifications</h1>
+    <p>System alerts, loan due reminders, and reservation notices</p>
+  </div>
+  {% if unread_count > 0 %}
+  <form method="post" action="{% url 'notifications:mark_all_read' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline btn-sm">✓ Mark All as Read</button>
+  </form>
+  {% endif %}
+</div>
+
+<!-- Filter Tabs -->
+<div class="d-flex gap-sm mb-lg">
+  <a href="{% url 'notifications:notification_list' %}" class="btn {% if not unread_only %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">
+    All Notifications
+  </a>
+  <a href="{% url 'notifications:notification_list' %}?unread=1" class="btn {% if unread_only %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">
+    Unread Only {% if unread_count > 0 %}<span class="badge badge-red" style="margin-left:4px;">{{ unread_count }}</span>{% endif %}
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    {% for note in page_obj %}
+    <div style="padding: var(--space-lg); border-bottom:1px solid var(--border); display:flex; align-items:flex-start; gap:var(--space-md); {% if not note.is_read %}background:#f8fafc; border-left:4px solid var(--primary);{% endif %}">
+      <!-- Icon based on type -->
+      <div style="font-size:24px; flex-shrink:0;">
+        {% if note.notification_type == 'due_soon' %}⏳
+        {% elif note.notification_type == 'overdue' %}⚠️
+        {% elif note.notification_type == 'reservation_available' %}🎉
+        {% elif note.notification_type == 'fine_added' %}💰
+        {% elif note.notification_type == 'fine_paid' %}🧾
+        {% else %}ℹ️{% endif %}
+      </div>
+
+      <div style="flex:1;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+          <h3 style="font-size:var(--text-base); font-weight:700; color:var(--text);">
+            {{ note.title }}
+          </h3>
+          <span style="font-size:var(--text-xs); color:var(--text-muted);">
+            {{ note.created_at|date:"d M Y, g:i A" }}
+          </span>
+        </div>
+        <p style="font-size:var(--text-sm); color:var(--text); line-height:1.6;">
+          {{ note.message }}
+        </p>
+      </div>
+
+      {% if not note.is_read %}
+      <form method="post" action="{% url 'notifications:mark_read' pk=note.pk %}" style="margin-left:auto; flex-shrink:0;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost btn-sm" title="Mark as read">✓</button>
+      </form>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="empty-state">
+      <div class="empty-icon">🔔</div>
+      <h3>No notifications</h3>
+      <p>{% if unread_only %}You have no unread notifications.{% else %}You're completely caught up!{% endif %}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer">
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}{% if unread_only %}&unread=1{% endif %}" class="page-link">‹</a>
+      {% endif %}
+      <span class="page-link active">{{ page_obj.number }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if unread_only %}&unread=1{% endif %}" class="page-link">›</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

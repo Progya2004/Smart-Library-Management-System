@@ -1,1 +1,95 @@
-{% extends 'base.html' %}{% block title %}MY RESERVATIONS{% endblock %}{% block page_title %}MY RESERVATIONS{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>MY RESERVATIONS</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}My Book Reservations{% endblock %}
+{% block page_title %}My Reservations{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My Reserved Books</h1>
+    <p>Track your waitlist queue positions for borrowed titles</p>
+  </div>
+  <a href="{% url 'books:book_list' %}" class="btn btn-primary">📖 Browse Catalogue</a>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Book Title & ISBN</th>
+          <th>Queue Position</th>
+          <th>Reserved Date</th>
+          <th>Hold Expiration</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for res in reservations %}
+        <tr>
+          <td>
+            <a href="{% url 'books:book_detail' pk=res.book.pk %}" style="font-weight:700;">
+              {{ res.book.title }}
+            </a>
+            <div style="font-size:var(--text-xs); color:var(--text-muted); font-family:var(--font-mono);">
+              ISBN: {{ res.book.isbn }} · Author: {{ res.book.author.name }}
+            </div>
+          </td>
+          <td>
+            {% if res.status == 'active' %}
+              <span class="badge badge-purple" style="font-size:var(--text-sm); font-weight:700;">
+                Position #{{ res.queue_position }} in Line
+              </span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td style="color:var(--text-muted); font-size:var(--text-sm);">
+            {{ res.reserved_at|date:"d M Y, g:i A" }}
+          </td>
+          <td style="color:var(--text-muted); font-size:var(--text-sm);">
+            {{ res.expires_at|date:"d M Y" }}
+          </td>
+          <td>
+            {% if res.status == 'active' %}
+              {% if res.book.available_copies > 0 and res.queue_position == 1 %}
+                <span class="badge badge-green">Ready to Collect!</span>
+              {% else %}
+                <span class="badge badge-blue">Waiting</span>
+              {% endif %}
+            {% elif res.status == 'fulfilled' %}
+              <span class="badge badge-green">Fulfilled (Checked Out)</span>
+            {% elif res.status == 'cancelled' %}
+              <span class="badge badge-gray">Cancelled</span>
+            {% else %}
+              <span class="badge badge-red">Expired</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if res.status == 'active' %}
+            <form method="post" action="{% url 'reservations:reservation_cancel' pk=res.pk %}"
+                  data-confirm="Are you sure you want to cancel your reservation for '{{ res.book.title }}'?" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline btn-sm text-danger">Cancel</button>
+            </form>
+            {% else %}
+              <span style="color:var(--text-light); font-size:var(--text-xs);">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">🔖</div>
+              <h3>No reservations placed</h3>
+              <p>When a book you want is checked out, you can reserve it to hold your place in line.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

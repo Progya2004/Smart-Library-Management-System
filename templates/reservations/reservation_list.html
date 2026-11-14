@@ -1,1 +1,130 @@
-{% extends 'base.html' %}{% block title %}RESERVATION LIST{% endblock %}{% block page_title %}RESERVATION LIST{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>RESERVATION LIST</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Reservations Management{% endblock %}
+{% block page_title %}Reservations Queue{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Book Reservations</h1>
+    <p>Monitor student waitlists and reservation queue positions</p>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-lg">
+  <div class="card-body" style="padding: var(--space-md) var(--space-xl);">
+    <form method="get" class="search-bar">
+      <select name="status" class="form-input" style="width:auto; min-width:160px;">
+        <option value="active"    {% if status_filter == 'active' %}selected{% endif %}>Active Waitlist</option>
+        <option value="fulfilled" {% if status_filter == 'fulfilled' %}selected{% endif %}>Fulfilled</option>
+        <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+        <option value="expired"   {% if status_filter == 'expired' %}selected{% endif %}>Expired</option>
+        <option value=""          {% if not status_filter %}selected{% endif %}>All</option>
+      </select>
+      <button type="submit" class="btn btn-primary">Filter</button>
+      {% if status_filter != 'active' %}
+        <a href="{% url 'reservations:reservation_list' %}" class="btn btn-ghost">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Book Title</th>
+          <th>Queue Pos</th>
+          <th>Student</th>
+          <th>Reserved On</th>
+          <th>Expires On</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for res in page_obj %}
+        <tr>
+          <td>
+            <a href="{% url 'books:book_detail' pk=res.book.pk %}" style="font-weight:700;">
+              {{ res.book.title }}
+            </a>
+            <div style="font-size:var(--text-xs); color:var(--text-muted); font-family:var(--font-mono);">
+              ISBN: {{ res.book.isbn }}
+            </div>
+          </td>
+          <td>
+            {% if res.status == 'active' %}
+              <span class="badge badge-purple" style="font-size:var(--text-sm);">#{{ res.queue_position }}</span>
+            {% else %}
+              <span style="color:var(--text-light);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'accounts:student_detail' pk=res.student.pk %}" style="font-weight:600;">
+              {{ res.student.full_name }}
+            </a>
+            <div style="font-size:var(--text-xs); color:var(--text-muted);">
+              {{ res.student.student_id }} · {{ res.student.department }}
+            </div>
+          </td>
+          <td style="color:var(--text-muted); font-size:var(--text-xs);">
+            {{ res.reserved_at|date:"d M Y, g:i A" }}
+          </td>
+          <td style="color:var(--text-muted); font-size:var(--text-xs);">
+            {{ res.expires_at|date:"d M Y" }}
+          </td>
+          <td>
+            {% if res.status == 'active' %}
+              <span class="badge badge-blue">Active</span>
+            {% elif res.status == 'fulfilled' %}
+              <span class="badge badge-green">Fulfilled</span>
+            {% elif res.status == 'cancelled' %}
+              <span class="badge badge-gray">Cancelled</span>
+            {% else %}
+              <span class="badge badge-red">Expired</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if res.status == 'active' %}
+            <form method="post" action="{% url 'reservations:reservation_cancel' pk=res.pk %}"
+                  data-confirm="Cancel this reservation for {{ res.student.full_name }}?" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-ghost btn-sm text-danger">Cancel</button>
+            </form>
+            {% else %}
+              <span style="color:var(--text-light); font-size:var(--text-xs);">No actions</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <div class="empty-icon">🔖</div>
+              <h3>No reservations found</h3>
+              <p>Reservations placed by students will show up here.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer">
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}" class="page-link">‹</a>
+      {% endif %}
+      <span class="page-link active">{{ page_obj.number }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}" class="page-link">›</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
