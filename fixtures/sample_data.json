@@ -1,0 +1,248 @@
+[
+  {
+    "model": "books.libraryconfig",
+    "pk": 1,
+    "fields": {
+      "key": "fine_per_day",
+      "value": "5.00",
+      "description": "Fine amount in rupees per overdue day"
+    }
+  },
+  {
+    "model": "books.libraryconfig",
+    "pk": 2,
+    "fields": {
+      "key": "borrow_limit",
+      "value": "3",
+      "description": "Maximum books a student can borrow simultaneously"
+    }
+  },
+  {
+    "model": "books.libraryconfig",
+    "pk": 3,
+    "fields": {
+      "key": "loan_duration_days",
+      "value": "14",
+      "description": "Default loan period in days"
+    }
+  },
+  {
+    "model": "books.libraryconfig",
+    "pk": 4,
+    "fields": {
+      "key": "reservation_expiry",
+      "value": "7",
+      "description": "Days before an active reservation expires"
+    }
+  },
+  {
+    "model": "books.libraryconfig",
+    "pk": 5,
+    "fields": {
+      "key": "due_soon_days",
+      "value": "2",
+      "description": "Days before due date to trigger due-soon notification"
+    }
+  },
+  {
+    "model": "books.author",
+    "pk": 1,
+    "fields": {
+      "name": "Robert C. Martin",
+      "bio": "Known colloquially as Uncle Bob, author of Agile Software Development, Clean Code, and Clean Architecture."
+    }
+  },
+  {
+    "model": "books.author",
+    "pk": 2,
+    "fields": {
+      "name": "Martin Fowler",
+      "bio": "British software developer, author and international speaker on software development, specializing in object-oriented analysis."
+    }
+  },
+  {
+    "model": "books.author",
+    "pk": 3,
+    "fields": {
+      "name": "Donald E. Knuth",
+      "bio": "American computer scientist, mathematician, and professor emeritus at Stanford University. Author of The Art of Computer Programming."
+    }
+  },
+  {
+    "model": "books.author",
+    "pk": 4,
+    "fields": {
+      "name": "Andrew S. Tanenbaum",
+      "bio": "Computer scientist, author of widely used textbooks on computer networks and operating systems."
+    }
+  },
+  {
+    "model": "books.publisher",
+    "pk": 1,
+    "fields": {
+      "name": "Prentice Hall",
+      "address": "Upper Saddle River, New Jersey",
+      "website": "https://www.pearson.com"
+    }
+  },
+  {
+    "model": "books.publisher",
+    "pk": 2,
+    "fields": {
+      "name": "Addison-Wesley",
+      "address": "Boston, Massachusetts",
+      "website": "https://www.informit.com"
+    }
+  },
+  {
+    "model": "books.publisher",
+    "pk": 3,
+    "fields": {
+      "name": "O'Reilly Media",
+      "address": "Sebastopol, California",
+      "website": "https://www.oreilly.com"
+    }
+  },
+  {
+    "model": "books.category",
+    "pk": 1,
+    "fields": {
+      "name": "Software Engineering",
+      "description": "Principles, patterns, refactoring, and methodologies for building robust systems."
+    }
+  },
+  {
+    "model": "books.category",
+    "pk": 2,
+    "fields": {
+      "name": "Computer Networks",
+      "description": "Protocol architectures, socket programming, routing algorithms, and network security."
+    }
+  },
+  {
+    "model": "books.category",
+    "pk": 3,
+    "fields": {
+      "name": "Algorithms & Data Structures",
+      "description": "Complexity analysis, searching, sorting, graph algorithms, and formal computing."
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 1,
+    "fields": {
+      "isbn": "9780132350884",
+      "title": "Clean Code: A Handbook of Agile Software Craftsmanship",
+      "author": 1,
+      "publisher": 1,
+      "category": 1,
+      "publication_year": 2008,
+      "description": "Even bad code can function. But if code isn't clean, it can bring a development organization to its knees.",
+      "total_copies": 3,
+      "available_copies": 2,
+      "date_added": "2024-01-10T10:00:00Z"
+    }
+  },
+  {
+    "model": "books.bookcopy",
+    "pk": 1,
+    "fields": {
+      "book": 1,
+      "copy_code": "9780132350884-01",
+      "condition": "new",
+      "is_available": true
+    }
+  },
+  {
+    "model": "books.bookcopy",
+    "pk": 2,
+    "fields": {
+      "book": 1,
+      "copy_code": "9780132350884-02",
+      "condition": "good",
+      "is_available": true
+    }
+  },
+  {
+    "model": "books.bookcopy",
+    "pk": 3,
+    "fields": {
+      "book": 1,
+      "copy_code": "9780132350884-03",
+      "condition": "fair",
+      "is_available": false
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 2,
+    "fields": {
+      "isbn": "9780201485677",
+      "title": "Refactoring: Improving the Design of Existing Code",
+      "author": 2,
+      "publisher": 2,
+      "category": 1,
+      "publication_year": 1999,
+      "description": "Fully explains the principles of refactoring and provides practical guides on identifying code smells.",
+      "total_copies": 2,
+      "available_copies": 2,
+      "date_added": "2024-01-12T11:00:00Z"
+    }
+  },
+  {
+    "model": "books.bookcopy",
+    "pk": 4,
+    "fields": {
+      "book": 2,
+      "copy_code": "9780201485677-01",
+      "condition": "good",
+      "is_available": true
+    }
+  },
+  {
+    "model": "books.bookcopy",
+    "pk": 5,
+    "fields": {
+      "book": 2,
+      "copy_code": "9780201485677-02",
+      "condition": "good",
+      "is_available": true
+    }
+  },
+  {
+    "model": "books.book",
+    "pk": 3,
+    "fields": {
+      "isbn": "9780132126953",
+      "title": "Computer Networks (5th Edition)",
+      "author": 4,
+      "publisher": 1,
+      "category": 2,
+      "publication_year": 2010,
+      "description": "Standard authoritative reference textbook for understanding modern wireless, cellular, and internet protocols.",
+      "total_copies": 2,
+      "available_copies": 1,
+      "date_added": "2024-02-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "books.bookcopy",
+    "pk": 6,
+    "fields": {
+      "book": 3,
+      "copy_code": "9780132126953-01",
+      "condition": "good",
+      "is_available": true
+    }
+  },
+  {
+    "model": "books.bookcopy",
+    "pk": 7,
+    "fields": {
+      "book": 3,
+      "copy_code": "9780132126953-02",
+      "condition": "fair",
+      "is_available": false
+    }
+  }
+]
