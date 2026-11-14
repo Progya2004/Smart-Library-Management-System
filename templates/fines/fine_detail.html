@@ -1,1 +1,149 @@
-{% extends 'base.html' %}{% block title %}FINE DETAIL{% endblock %}{% block page_title %}FINE DETAIL{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>FINE DETAIL</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Fine #{{ fine.id }}{% endblock %}
+{% block page_title %}Fine Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Fine Invoice #{{ fine.id }}</h1>
+    <p>Issued for overdue book checkout</p>
+  </div>
+  <div class="d-flex gap-sm">
+    {% if is_staff and not fine.is_paid and not fine.is_waived %}
+      <a href="{% url 'fines:fine_pay' pk=fine.pk %}" class="btn btn-primary">💵 Collect Payment</a>
+      <a href="{% url 'fines:fine_waive' pk=fine.pk %}" class="btn btn-outline">Waive Fine</a>
+    {% endif %}
+    <a href="{% url 'fines:fine_list' %}" class="btn btn-ghost">← Back to Fines</a>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 2fr 1fr; gap:var(--space-lg); align-items:start;">
+
+  <!-- Fine Breakdown -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">💰 Fine Breakdown</span>
+      {% if fine.is_paid %}
+        <span class="badge badge-green">Paid in Full</span>
+      {% elif fine.is_waived %}
+        <span class="badge badge-gray">Waived</span>
+      {% else %}
+        <span class="badge badge-red">Outstanding</span>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      <dl style="display:grid; grid-template-columns:140px 1fr; gap:.75rem 1rem; font-size:var(--text-sm); margin-bottom:var(--space-lg);">
+        <dt style="color:var(--text-muted); font-weight:600;">Student</dt>
+        <dd>
+          {% if is_staff %}
+            <a href="{% url 'accounts:student_detail' pk=fine.student.pk %}" style="font-weight:700;">
+              {{ fine.student.full_name }} ({{ fine.student.student_id }})
+            </a>
+          {% else %}
+            <strong>{{ fine.student.full_name }}</strong>
+          {% endif %}
+        </dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Book Title</dt>
+        <dd>
+          <a href="{% url 'books:book_detail' pk=fine.issue_record.book_copy.book.pk %}">
+            {{ fine.issue_record.book_copy.book.title }}
+          </a>
+        </dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Barcode</dt>
+        <dd><code style="font-family:var(--font-mono);">{{ fine.issue_record.book_copy.copy_code }}</code></dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Issue Date</dt>
+        <dd>{{ fine.issue_record.issue_date|date:"d M Y" }}</dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Scheduled Due</dt>
+        <dd>{{ fine.issue_record.due_date|date:"d M Y" }}</dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Actual Return</dt>
+        <dd>{{ fine.issue_record.return_date|date:"d M Y"|default:"Pending return" }}</dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Days Overdue</dt>
+        <dd><span class="badge badge-red">{{ fine.days_overdue }} days</span></dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Assessed Amount</dt>
+        <dd><strong style="font-size:var(--text-lg); color:var(--danger);">₹{{ fine.amount }}</strong></dd>
+
+        <dt style="color:var(--text-muted); font-weight:600;">Assessed On</dt>
+        <dd>{{ fine.created_at|date:"d M Y, g:i A" }}</dd>
+      </dl>
+
+      {% if fine.is_waived %}
+      <div style="background:#f8fafc; border:1px solid var(--border); padding:var(--space-md); border-radius:var(--radius-md);">
+        <h4 style="font-size:var(--text-sm); color:var(--text-muted); margin-bottom:4px;">Waiver Justification</h4>
+        <p style="font-size:var(--text-sm);">{{ fine.waived_reason }}</p>
+        <p style="font-size:var(--text-xs); color:var(--text-light); margin-top:4px;">
+          Approved by: {{ fine.waived_by.get_full_name|default:fine.waived_by.username|default:"Administration" }}
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Status / Action Summary -->
+  <div style="display:flex; flex-direction:column; gap:var(--space-lg);">
+    <div class="card">
+      <div class="card-header"><span class="card-title">📋 Payment Status</span></div>
+      <div class="card-body">
+        {% if fine.is_paid %}
+          <div class="alert alert-success">✅ Fine settled and paid in full.</div>
+        {% elif fine.is_waived %}
+          <div class="alert alert-info">ℹ️ Fine was waived by authorized personnel.</div>
+        {% else %}
+          <div class="alert alert-error">⚠️ Payment outstanding: ₹{{ fine.amount }}</div>
+          {% if is_staff %}
+            <a href="{% url 'fines:fine_pay' pk=fine.pk %}" class="btn btn-primary w-100">Record Payment</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Payment Receipts Table -->
+<div class="card mt-lg">
+  <div class="card-header">
+    <span class="card-title">🧾 Payment Transactions / Receipts ({{ payments|length }})</span>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Receipt / Ref #</th>
+          <th>Amount Paid</th>
+          <th>Payment Method</th>
+          <th>Processed By</th>
+          <th>Date & Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td><code style="font-family:var(--font-mono);">{{ p.transaction_reference|default:p.id }}</code></td>
+          <td style="font-weight:700; color:var(--success);">₹{{ p.amount_paid }}</td>
+          <td><span class="badge badge-blue">{{ p.get_payment_method_display }}</span></td>
+          <td>{{ p.processed_by.get_full_name|default:p.processed_by.username }}</td>
+          <td>{{ p.paid_at|date:"d M Y, g:i A" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5">
+            <div class="empty-state">
+              <div class="empty-icon">🧾</div>
+              <h3>No payments recorded yet</h3>
+              <p>Receipts will be logged here when payments are submitted.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

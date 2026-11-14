@@ -1,1 +1,96 @@
-{% extends 'base.html' %}{% block title %}FINE REPORT{% endblock %}{% block page_title %}FINE REPORT{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>FINE REPORT</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Fine Collection & Revenue Report{% endblock %}
+{% block page_title %}Financial Report{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Fine Collection & Financial Audit Report</h1>
+    <p>Complete ledger of assessed penalties, payments collected, and authorized waivers</p>
+  </div>
+  <a href="{% url 'fines:fine_list' %}" class="btn btn-ghost">← Back to Fines</a>
+</div>
+
+<!-- Financial Summary Metric Cards -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon purple">📊</div>
+    <div class="stat-info">
+      <div class="stat-value">₹{{ total_fines_assessed|floatformat:2 }}</div>
+      <div class="stat-label">Total Fines Assessed</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon green">💰</div>
+    <div class="stat-info">
+      <div class="stat-value">₹{{ total_collected|floatformat:2 }}</div>
+      <div class="stat-label">Total Revenue Collected</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon red">⚠️</div>
+    <div class="stat-info">
+      <div class="stat-value">₹{{ total_pending|floatformat:2 }}</div>
+      <div class="stat-label">Current Unpaid Liability</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon amber">⚖️</div>
+    <div class="stat-info">
+      <div class="stat-value">₹{{ total_waived|floatformat:2 }}</div>
+      <div class="stat-label">Total Amount Waived</div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Transactions Audit Log -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">🧾 Recent Payment Receipts (Audit Trail)</span>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Receipt / Ref #</th>
+          <th>Student</th>
+          <th>Amount Paid</th>
+          <th>Method</th>
+          <th>Processed By</th>
+          <th>Date & Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in recent_payments %}
+        <tr>
+          <td><code style="font-family:var(--font-mono); font-weight:700;">{{ payment.transaction_reference|default:payment.id }}</code></td>
+          <td>
+            <a href="{% url 'accounts:student_detail' pk=payment.fine.student.pk %}" style="font-weight:600;">
+              {{ payment.fine.student.full_name }}
+            </a>
+            <div style="font-size:var(--text-xs); color:var(--text-muted);">{{ payment.fine.student.student_id }}</div>
+          </td>
+          <td style="font-weight:700; color:var(--success); font-size:var(--text-base);">₹{{ payment.amount_paid }}</td>
+          <td><span class="badge badge-blue">{{ payment.get_payment_method_display }}</span></td>
+          <td>{{ payment.processed_by.get_full_name|default:payment.processed_by.username }}</td>
+          <td>{{ payment.paid_at|date:"d M Y, g:i A" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">🧾</div>
+              <h3>No payments recorded yet</h3>
+              <p>Receipts will populate here automatically as students settle fines.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

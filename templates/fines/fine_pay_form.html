@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Record Fine Payment{% endblock %}
+{% block page_title %}Record Fine Payment{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Record Payment for Fine #{{ fine.id }}</h1>
+    <p>Student: {{ fine.student.full_name }} ({{ fine.student.student_id }}) · Total Due: ₹{{ fine.amount }}</p>
+  </div>
+  <a href="{% url 'fines:fine_detail' pk=fine.pk %}" class="btn btn-ghost">← Back to Fine</a>
+</div>
+
+<div class="card" style="max-width: 600px;">
+  <div class="card-header"><span class="card-title">💵 Payment Receipt Entry</span></div>
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Amount Collected (₹) <span class="required">*</span></label>
+        {{ form.amount_paid }}
+        {% for err in form.amount_paid.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Payment Method <span class="required">*</span></label>
+        {{ form.payment_method }}
+        {% for err in form.payment_method.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Receipt / Transaction Reference</label>
+        {{ form.transaction_reference }}
+        <p class="form-hint">Physical receipt book number, UPI UTR, or bank reference.</p>
+        {% for err in form.transaction_reference.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="d-flex gap-sm mt-lg">
+        <button type="submit" class="btn btn-primary">✅ Confirm Payment</button>
+        <a href="{% url 'fines:fine_detail' pk=fine.pk %}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
