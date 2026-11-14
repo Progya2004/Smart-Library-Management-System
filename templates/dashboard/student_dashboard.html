@@ -1,1 +1,191 @@
-{% extends 'base.html' %}{% block title %}STUDENT DASHBOARD{% endblock %}{% block page_title %}STUDENT DASHBOARD{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>STUDENT DASHBOARD</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Student Dashboard{% endblock %}
+{% block page_title %}My Library Portal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome, {{ user.first_name|default:user.username }}!</h1>
+    <p>{{ profile.department|default:"Student" }} · ID: <code>{{ profile.student_id|default:"N/A" }}</code></p>
+  </div>
+  <a href="{% url 'books:book_list' %}" class="btn btn-primary">📖 Browse Catalogue</a>
+</div>
+
+<!-- Alerts if overdue or pending fines -->
+{% if has_overdue %}
+<div class="alert alert-error mb-lg">
+  <span>⚠️ You have one or more books past their due date! Please return them promptly to minimize overdue fines.</span>
+</div>
+{% endif %}
+
+{% if pending_fines > 0 %}
+<div class="alert alert-warning mb-lg">
+  <span>💰 You have an outstanding fine balance of <strong>₹{{ pending_fines|floatformat:2 }}</strong>. Please settle your dues at the library counter.</span>
+  <a href="{% url 'fines:fine_list' %}" class="btn btn-sm btn-outline" style="margin-left:auto;">View Fines</a>
+</div>
+{% endif %}
+
+<!-- Quick Personal Stats -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon blue">📋</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ current_issues|length }}</div>
+      <div class="stat-label">Currently Borrowed</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon purple">🔖</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ reservations|length }}</div>
+      <div class="stat-label">Active Reservations</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon red">⚠️</div>
+    <div class="stat-info">
+      <div class="stat-value">₹{{ pending_fines|floatformat:2 }}</div>
+      <div class="stat-label">Pending Fines</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon green">📜</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ borrowing_history|length }}</div>
+      <div class="stat-label">Returned Books</div>
+    </div>
+  </div>
+</div>
+
+<!-- Current Loans Grid -->
+<div class="card mb-lg">
+  <div class="card-header">
+    <span class="card-title">📖 Currently Borrowed Books</span>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Book Title & Author</th>
+          <th>Copy Barcode</th>
+          <th>Issue Date</th>
+          <th>Due Date</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for issue in current_issues %}
+        <tr {% if issue.due_date < today %}style="background:#fef2f2;"{% endif %}>
+          <td>
+            <a href="{% url 'books:book_detail' pk=issue.book_copy.book.pk %}" style="font-weight:700;">
+              {{ issue.book_copy.book.title }}
+            </a>
+            <div style="font-size:var(--text-xs); color:var(--text-muted);">
+              {{ issue.book_copy.book.author.name }}
+            </div>
+          </td>
+          <td><code style="font-family:var(--font-mono);">{{ issue.book_copy.copy_code }}</code></td>
+          <td>{{ issue.issue_date|date:"d M Y" }}</td>
+          <td>
+            <strong>{{ issue.due_date|date:"d M Y" }}</strong>
+            {% if issue.due_date < today %}
+              <div class="text-danger" style="font-size:var(--text-xs); font-weight:700;">
+                ⚠️ Overdue by {{ issue.days_overdue }} days!
+              </div>
+            {% endif %}
+          </td>
+          <td>
+            {% if issue.due_date < today %}
+              <span class="badge badge-red">Overdue</span>
+            {% else %}
+              <span class="badge badge-green">On Schedule</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'circulation:issue_detail' pk=issue.pk %}" class="btn btn-ghost btn-sm">Receipt</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">📖</div>
+              <h3>No books currently checked out</h3>
+              <p>Explore the catalogue and borrow books to see them listed here.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--space-lg);">
+
+  <!-- Active Reservations -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🔖 My Active Book Reservations</span>
+      <a href="{% url 'reservations:my_reservations' %}" class="btn btn-ghost btn-sm">Manage</a>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Book</th><th>Queue Position</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for res in reservations %}
+          <tr>
+            <td>
+              <strong>{{ res.book.title }}</strong>
+            </td>
+            <td>
+              <span class="badge badge-purple">Pos #{{ res.queue_position }}</span>
+            </td>
+            <td>
+              {% if res.book.available_copies > 0 and res.queue_position == 1 %}
+                <span class="badge badge-green">Ready to Collect</span>
+              {% else %}
+                <span class="badge badge-blue">Waiting in Queue</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3">
+              <div class="empty-state" style="padding:var(--space-md);">
+                <p>No active reservations.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Notifications -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🔔 Recent Notices</span>
+      <a href="{% url 'notifications:notification_list' %}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+      {% for n in recent_notifications %}
+      <div style="padding: var(--space-md) var(--space-lg); border-bottom:1px solid var(--border); font-size:var(--text-sm);">
+        <div style="font-weight:700; color:var(--text); margin-bottom:2px;">{{ n.title }}</div>
+        <div style="color:var(--text-muted); font-size:var(--text-xs);">{{ n.message|truncatechars:100 }}</div>
+      </div>
+      {% empty %}
+      <div class="empty-state" style="padding:var(--space-md);">
+        <p>No notifications yet.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

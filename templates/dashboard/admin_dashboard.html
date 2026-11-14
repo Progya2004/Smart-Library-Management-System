@@ -1,1 +1,215 @@
-{% extends 'base.html' %}{% block title %}ADMIN DASHBOARD{% endblock %}{% block page_title %}ADMIN DASHBOARD{% endblock %}{% block content %}<div class='card'><div class='card-body'><div class='empty-state'><div class='empty-icon'>??</div><h3>ADMIN DASHBOARD</h3><p>Coming in Phase 3+</p></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Library Operations Dashboard{% endblock %}
+
+{% block content %}
+<!-- Quick Action Shortcuts -->
+<div class="d-flex gap-sm mb-lg" style="flex-wrap:wrap;">
+  <a href="{% url 'circulation:issue_book' %}" class="btn btn-primary">➕ Issue Book</a>
+  <a href="{% url 'books:book_add' %}" class="btn btn-outline">📖 Add Book</a>
+  <a href="{% url 'accounts:student_add' %}" class="btn btn-outline">👤 Add Student</a>
+  <a href="{% url 'fines:fine_report' %}" class="btn btn-ghost">📊 Revenue Report</a>
+  <a href="{% url 'circulation:overdue_list' %}" class="btn btn-ghost text-danger">⚠️ Overdue ({{ overdue_count }})</a>
+</div>
+
+<!-- Key Performance Indicators (KPIs) -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon blue">📖</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ total_books }}</div>
+      <div class="stat-label">Book Titles</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon purple">📦</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ total_copies }}</div>
+      <div class="stat-label">Physical Copies</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon cyan">👥</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ total_students }}</div>
+      <div class="stat-label">Registered Students</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon green">📋</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ issued_copies }}</div>
+      <div class="stat-label">Active Loans</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon green">✅</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ available_copies }}</div>
+      <div class="stat-label">Available on Shelf</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon red">⚠️</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ overdue_count }}</div>
+      <div class="stat-label">Overdue Books</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon red">💰</div>
+    <div class="stat-info">
+      <div class="stat-value">₹{{ pending_fines|floatformat:2 }}</div>
+      <div class="stat-label">Pending Fines</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon green">💵</div>
+    <div class="stat-info">
+      <div class="stat-value">₹{{ collected_fines|floatformat:2 }}</div>
+      <div class="stat-label">Total Fines Collected</div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Chart.js Visualizations -->
+<div style="display:grid; grid-template-columns: 2fr 1fr; gap:var(--space-lg); margin-bottom:var(--space-xl);">
+  <!-- Monthly Trend -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📈 Monthly Circulation Trends (Issues vs Returns)</span>
+    </div>
+    <div class="card-body" style="height: 300px; position:relative;">
+      <canvas id="chart-monthly-issues"></canvas>
+    </div>
+  </div>
+
+  <!-- Category Distribution -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🏷️ Subject / Category Share</span>
+    </div>
+    <div class="card-body" style="height: 300px; position:relative;">
+      <canvas id="chart-category-dist"></canvas>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--space-lg); margin-bottom:var(--space-xl);">
+  <!-- Top Borrowed Titles -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🏆 Most Borrowed Books</span>
+    </div>
+    <div class="card-body" style="height: 260px; position:relative;">
+      <canvas id="chart-top-books"></canvas>
+    </div>
+  </div>
+
+  <!-- Monthly Fine Collections -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">💰 Fine Revenue Collected</span>
+    </div>
+    <div class="card-body" style="height: 260px; position:relative;">
+      <canvas id="chart-fines"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Real-time Watchlists & Activity Feeds -->
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--space-lg); margin-bottom:var(--space-xl);">
+
+  <!-- Urgent Overdue Watchlist -->
+  <div class="card" {% if overdue_count > 0 %}style="border-color:var(--danger);"{% endif %}>
+    <div class="card-header" {% if overdue_count > 0 %}style="background:#fef2f2;"{% endif %}>
+      <span class="card-title {% if overdue_count > 0 %}text-danger{% endif %}">⚠️ Overdue Watchlist</span>
+      <a href="{% url 'circulation:overdue_list' %}" class="btn btn-ghost btn-sm">View All ({{ overdue_count }})</a>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Book & Barcode</th><th>Student</th><th>Due Date</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for issue in recent_overdue %}
+          <tr>
+            <td>
+              <strong>{{ issue.book_copy.book.title }}</strong>
+              <div style="font-size:var(--text-xs); color:var(--text-muted); font-family:var(--font-mono);">{{ issue.book_copy.copy_code }}</div>
+            </td>
+            <td>
+              <a href="{% url 'accounts:student_detail' pk=issue.student.pk %}">{{ issue.student.full_name }}</a>
+              <div style="font-size:var(--text-xs); color:var(--text-muted);">{{ issue.student.student_id }}</div>
+            </td>
+            <td>
+              <span class="text-danger font-bold">{{ issue.due_date|date:"d M Y" }}</span>
+              <div style="font-size:var(--text-xs); color:var(--danger);">{{ issue.days_overdue }} days late</div>
+            </td>
+            <td>
+              <a href="{% url 'circulation:return_book' pk=issue.pk %}" class="btn btn-primary btn-sm">📥 Check In</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4">
+              <div class="empty-state" style="padding:var(--space-lg);">
+                <p>✅ Zero overdue books right now!</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Issues Log -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📋 Recent Checkouts</span>
+      <a href="{% url 'circulation:issue_list' %}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Book</th><th>Student</th><th>Issue Date</th><th>Due Date</th></tr></thead>
+        <tbody>
+          {% for issue in recent_issues %}
+          <tr>
+            <td>
+              <strong>{{ issue.book_copy.book.title }}</strong>
+              <div style="font-size:var(--text-xs); color:var(--text-muted);">Copy: {{ issue.book_copy.copy_code }}</div>
+            </td>
+            <td>
+              <a href="{% url 'accounts:student_detail' pk=issue.student.pk %}">{{ issue.student.full_name }}</a>
+            </td>
+            <td>{{ issue.issue_date|date:"d M Y" }}</td>
+            <td><strong>{{ issue.due_date|date:"d M Y" }}</strong></td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4">
+              <div class="empty-state" style="padding:var(--space-lg);">
+                <p>No recent checkouts logged.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}
