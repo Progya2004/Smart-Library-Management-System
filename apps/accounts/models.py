@@ -43,7 +43,7 @@ class StudentProfile(models.Model):
         verbose_name_plural = 'Student Profiles'
 
     def __str__(self):
-        return f'{self.student_id} — {self.user.get_full_name()}'
+        return f'{self.student_id} — {self.full_name}'
 
     @property
     def full_name(self):
