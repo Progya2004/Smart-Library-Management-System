@@ -51,3 +51,14 @@ htmlcov/
 nosetests.xml
 coverage.xml
 *.cover
+
+# ─── Library Database Backups ─────────────────────────────────────
+local_data.json
+*.sql
+
+# ─── SSL Certificates ─────────────────────────────────────────────
+certs/
+
+# ─── Additional Environment Files ─────────────────────────────────
+.env.*
+!.env.example

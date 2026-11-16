@@ -146,15 +146,27 @@ else:
         }
     }
 
-# SSL support for cloud hosted MySQL instances (Aiven, TiDB, DigitalOcean, AWS RDS)
+
+
+# SSL support for TiDB Cloud Starter
 DB_SSL_REQUIRE = config('DB_SSL_REQUIRE', default=False, cast=bool)
 DB_SSL_CA = config('DB_SSL_CA', default=None)
 
-if DB_SSL_REQUIRE or DB_SSL_CA:
-    ssl_dict = {'ssl_mode': 'REQUIRED'}
+if DB_SSL_REQUIRE:
+    ssl_options = {
+        'ssl_verify_cert': True,
+        'ssl_verify_identity': True,
+    }
+
     if DB_SSL_CA:
-        ssl_dict['ca'] = DB_SSL_CA
-    DATABASES['default'].setdefault('OPTIONS', {})['ssl'] = ssl_dict
+        ca_path = Path(DB_SSL_CA)
+        if not ca_path.is_absolute():
+            ca_path = BASE_DIR / ca_path
+
+        ssl_options['ssl_ca'] = str(ca_path)
+
+    DATABASES['default'].setdefault('OPTIONS', {}).update(ssl_options)
+
 
 # ─── Password Validation ──────────────────────────────────────────────────────
 AUTH_PASSWORD_VALIDATORS = [
