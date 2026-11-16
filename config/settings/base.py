@@ -149,8 +149,11 @@ else:
 
 
 # SSL support for TiDB Cloud Starter
+
+# SSL support for TiDB Cloud Starter and Vercel
 DB_SSL_REQUIRE = config('DB_SSL_REQUIRE', default=False, cast=bool)
 DB_SSL_CA = config('DB_SSL_CA', default=None)
+DB_SSL_CA_CONTENT = config('DB_SSL_CA_CONTENT', default=None)
 
 if DB_SSL_REQUIRE:
     ssl_options = {
@@ -158,7 +161,15 @@ if DB_SSL_REQUIRE:
         'ssl_verify_identity': True,
     }
 
-    if DB_SSL_CA:
+    if DB_SSL_CA_CONTENT:
+        ca_path = Path('/tmp/tidb-ca.pem')
+        ca_path.write_text(
+            DB_SSL_CA_CONTENT.replace('\\n', '\n'),
+            encoding='utf-8'
+        )
+        ssl_options['ssl_ca'] = str(ca_path)
+
+    elif DB_SSL_CA:
         ca_path = Path(DB_SSL_CA)
         if not ca_path.is_absolute():
             ca_path = BASE_DIR / ca_path
@@ -166,6 +177,7 @@ if DB_SSL_REQUIRE:
         ssl_options['ssl_ca'] = str(ca_path)
 
     DATABASES['default'].setdefault('OPTIONS', {}).update(ssl_options)
+
 
 
 # ─── Password Validation ──────────────────────────────────────────────────────
