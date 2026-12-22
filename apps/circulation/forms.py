@@ -4,6 +4,7 @@ Forms for checking out and returning books, with strict business validation.
 """
 from django import forms
 from datetime import date
+from django.utils import timezone
 from .models import IssueRecord
 from apps.accounts.models import StudentProfile
 from apps.books.models import BookCopy, Book, LibraryConfig
@@ -100,8 +101,18 @@ class IssueBookForm(forms.Form):
 
 
 class ReturnBookForm(forms.Form):
+    def __init__(self, *args, issue_date, **kwargs):
+        self.issue_date = issue_date
+        super().__init__(*args, **kwargs)
+
+    def clean_return_date(self):
+        returned = self.cleaned_data['return_date']
+        if not self.issue_date <= returned <= timezone.localdate():
+            raise forms.ValidationError('Choose a date from the checkout date through today.')
+        return returned
+
     return_date = forms.DateField(
-        initial=date.today,
+        initial=timezone.localdate,
         widget=forms.DateInput(attrs={'class': 'form-input', 'type': 'date'})
     )
     condition = forms.ChoiceField(

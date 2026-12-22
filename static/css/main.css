@@ -827,3 +827,15 @@ tbody tr:hover td { background: var(--surface-hover); }
 .auth-card .form-group { min-width: 0; }
 .auth-card .form-input { min-height: 44px; font-size: 1rem; }
 .auth-card .form-row { row-gap: 0; }
+
+.reset-form p { margin-bottom: 1rem; }
+.reset-form label { display: block; margin-bottom: .25rem; }
+.reset-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: .65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+.reset-form ul { padding-left: 1.25rem; margin-bottom: 1rem; }

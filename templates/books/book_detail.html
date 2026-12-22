@@ -15,7 +15,7 @@
         📋 Issue Copy
       </a>
     {% elif not user.is_staff and user.is_authenticated %}
-      {% if book.available_copies == 0 %}
+      {% if book.free_copies == 0 %}
         {% if user_has_reservation %}
           <button class="btn btn-ghost" disabled>✅ Already Reserved</button>
         {% else %}
@@ -36,8 +36,8 @@
   <div class="card">
     <div class="card-header">
       <span class="card-title">📖 Metadata & Overview</span>
-      {% if book.available_copies > 0 %}
-        <span class="badge badge-green">{{ book.available_copies }} Available</span>
+      {% if book.free_copies > 0 %}
+        <span class="badge badge-green">{{ book.free_copies }} Available</span>
       {% else %}
         <span class="badge badge-red">Unavailable</span>
       {% endif %}
@@ -69,7 +69,7 @@
         <dd>{{ book.total_copies }} physical {{ book.total_copies|pluralize:"copy,copies" }}</dd>
 
         <dt style="color:var(--text-muted); font-weight:600;">Available Stock</dt>
-        <dd><strong>{{ book.available_copies }}</strong> in library</dd>
+        <dd><strong>{{ book.free_copies }}</strong> in library</dd>
 
         <dt style="color:var(--text-muted); font-weight:600;">Added to Library</dt>
         <dd>{{ book.date_added|date:"d M Y, g:i A" }}</dd>
@@ -161,11 +161,13 @@
             {% elif copy.condition == 'fair' %}
               <span class="badge badge-amber">Fair</span>
             {% else %}
-              <span class="badge badge-red">Poor</span>
+              <span class="badge badge-red">{{ copy.get_condition_display }}</span>
             {% endif %}
           </td>
           <td>
-            {% if copy.is_available %}
+            {% if copy.condition == 'repair' %}
+              <span>In repair</span>
+            {% elif copy.is_available %}
               <span class="badge badge-green">Available on Shelf</span>
             {% else %}
               <span class="badge badge-red">Checked Out / Reserved</span>
@@ -173,6 +175,11 @@
           </td>
           {% if user.is_staff %}
           <td>
+            {% if copy.condition == 'repair' %}
+            <form method="post" action="{% url 'books:copy_repaired' pk=copy.pk %}">
+              {% csrf_token %}<button class="btn btn-outline btn-sm">Mark repaired</button>
+            </form>
+            {% endif %}
             <form method="post" action="{% url 'books:copy_delete' pk=copy.pk %}"
                   data-confirm="Delete physical copy {{ copy.copy_code }}?" style="display:inline;">
               {% csrf_token %}

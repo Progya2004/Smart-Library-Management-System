@@ -108,6 +108,7 @@ class BookCopy(models.Model):
         ('good', 'Good'),
         ('fair', 'Fair'),
         ('poor', 'Poor'),
+        ('repair', 'Needs repair'),
     ]
 
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='copies')
@@ -129,7 +130,10 @@ class BookCopy(models.Model):
         return f"{self.book.title} [{self.copy_code}]"
 
     def save(self, *args, **kwargs):
-        is_new = self.pk is None
+        if self.condition == 'repair':
+            self.is_available = False
+            if kwargs.get("update_fields"):
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"is_available"}
         super().save(*args, **kwargs)
         # Update parent book counters
         self.book.recalculate_copy_counts()

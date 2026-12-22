@@ -73,11 +73,11 @@
             {{ res.reserved_at|date:"d M Y, g:i A" }}
           </td>
           <td style="color:var(--text-muted); font-size:var(--text-xs);">
-            {{ res.expires_at|date:"d M Y" }}
+            {{ res.expires_at|date:"d M Y, H:i"|default:"—" }}
           </td>
           <td>
             {% if res.status == 'active' %}
-              <span class="badge badge-blue">Active</span>
+              <span class="badge badge-blue">{% if res.expires_at %}Ready for pickup{% else %}Waiting{% endif %}</span>
             {% elif res.status == 'fulfilled' %}
               <span class="badge badge-green">Fulfilled</span>
             {% elif res.status == 'cancelled' %}

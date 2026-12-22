@@ -22,8 +22,15 @@ class FinePaymentForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         fine = kwargs.pop('fine', None)
         super().__init__(*args, **kwargs)
+        self.fine = fine
         if fine and not self.is_bound:
-            self.fields['amount_paid'].initial = fine.amount
+            self.fields['amount_paid'].initial = fine.balance
+
+    def clean_amount_paid(self):
+        amount = self.cleaned_data['amount_paid']
+        if amount <= 0 or amount > self.fine.balance:
+            raise forms.ValidationError('Enter a positive amount within the remaining balance.')
+        return amount
 
 
 class FineWaiveForm(forms.Form):

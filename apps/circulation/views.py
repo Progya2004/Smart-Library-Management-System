@@ -18,6 +18,7 @@ from apps.accounts.models import StudentProfile
 from apps.fines.models import Fine
 from apps.notifications.models import Notification
 from apps.reservations.models import Reservation
+from apps.reservations.queue import update_queue
 
 
 def is_librarian(user):
@@ -98,6 +99,13 @@ def issue_book(request):
 
             try:
                 with transaction.atomic():
+                    book = Book.objects.select_for_update().get(pk=copy.book_id)
+                    holds = update_queue(book)
+                    eligible = any(hold.student_id == student.pk for hold in holds)
+                    if not eligible and book.copies.filter(is_available=True).count() <= len(holds):
+                        messages.error(request, 'All available copies are held for students in the pickup queue.')
+                        return render(request, 'circulation/issue_form.html', {'form': form, 'title': 'Issue Book'})
+
                     # Lock copy row for update to prevent concurrent issues
                     locked_copy = BookCopy.objects.select_for_update().get(pk=copy.pk)
                     if not locked_copy.is_available:
@@ -131,6 +139,7 @@ def issue_book(request):
                     if res:
                         res.status = 'fulfilled'
                         res.save(update_fields=['status'])
+                    update_queue(book)
 
                     # Notify student
                     Notification.send(
@@ -195,7 +204,7 @@ def return_book(request, pk):
         return redirect('circulation:issue_detail', pk=pk)
 
     if request.method == 'POST':
-        form = ReturnBookForm(request.POST)
+        form = ReturnBookForm(request.POST, issue_date=record.issue_date)
         if form.is_valid():
             ret_date = form.cleaned_data['return_date']
             condition = form.cleaned_data['condition']
@@ -203,6 +212,11 @@ def return_book(request, pk):
 
             try:
                 with transaction.atomic():
+                    book = Book.objects.select_for_update().get(pk=record.book_copy.book_id)
+                    record = IssueRecord.objects.select_for_update().get(pk=pk)
+                    if record.status == 'returned':
+                        return redirect('circulation:issue_detail', pk=pk)
+
                     # 1. Update issue record
                     record.return_date = ret_date
                     record.status = 'returned'
@@ -213,7 +227,7 @@ def return_book(request, pk):
                     # 2. Update physical copy condition & availability
                     copy = record.book_copy
                     copy.condition = condition
-                    copy.is_available = True
+                    copy.is_available = condition != 'repair'
                     copy.save()
 
                     # 3. Recalculate book stock
@@ -244,20 +258,7 @@ def return_book(request, pk):
                                         f'A fine of ₹{amount:.2f} has been added to your account.'
                             )
 
-                    # 5. Check reservation queue: notify next student!
-                    next_reservation = Reservation.objects.filter(
-                        book=book,
-                        status='active'
-                    ).order_by('queue_position', 'reserved_at').first()
-
-                    if next_reservation:
-                        Notification.send(
-                            user=next_reservation.student.user,
-                            ntype='reservation_available',
-                            title='Reserved Book Available!',
-                            message=f'Good news! The book "{book.title}" that you reserved is now available '
-                                    f'at the library circulation desk. Please claim it within {Reservation.calculate_expiry(ret_date).strftime("%d %b %Y")}.'
-                        )
+                    update_queue(book)
 
                 msg = f'Book "{book.title}" ({copy.copy_code}) returned successfully.'
                 if fine_created:
@@ -268,7 +269,7 @@ def return_book(request, pk):
             except Exception as e:
                 messages.error(request, f"Error returning book: {e}")
     else:
-        form = ReturnBookForm(initial={'condition': record.book_copy.condition})
+        form = ReturnBookForm(issue_date=record.issue_date, initial={'condition': record.book_copy.condition})
 
     days_overdue = 0
     estimated_fine = 0.00

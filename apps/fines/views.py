@@ -64,12 +64,12 @@ def fine_list(request):
 
     # Calculate summary cards for the view
     if is_staff:
-        total_pending = Fine.objects.filter(is_paid=False, is_waived=False).aggregate(s=Sum('amount'))['s'] or 0
+        total_pending = Fine.objects.filter(is_paid=False, is_waived=False).unpaid_amount()
         total_collected = FinePayment.objects.aggregate(s=Sum('amount_paid'))['s'] or 0
     else:
         try:
             profile = request.user.student_profile
-            total_pending = Fine.objects.filter(student=profile, is_paid=False, is_waived=False).aggregate(s=Sum('amount'))['s'] or 0
+            total_pending = Fine.objects.filter(student=profile, is_paid=False, is_waived=False).unpaid_amount()
             total_collected = FinePayment.objects.filter(fine__student=profile).aggregate(s=Sum('amount_paid'))['s'] or 0
         except StudentProfile.DoesNotExist:
             total_pending = 0
@@ -115,9 +115,10 @@ def fine_detail(request, pk):
 
 @login_required
 @librarian_required
+@transaction.atomic
 def fine_pay(request, pk):
     """Process and record a fine payment."""
-    fine = get_object_or_404(Fine.objects.select_related('student__user'), pk=pk)
+    fine = get_object_or_404(Fine.objects.select_for_update(), pk=pk)
 
     if fine.is_paid:
         messages.info(request, "This fine is already fully paid.")
@@ -146,7 +147,7 @@ def fine_pay(request, pk):
                     ntype='fine_paid',
                     title='Fine Payment Received',
                     message=f'Receipt confirmed: ₹{payment.amount_paid:.2f} received for Fine #{fine.id} '
-                            f'via {payment.get_payment_method_display()}.'
+                            f'via {payment.get_payment_method_display()}. Remaining balance ₹{fine.balance:.2f}.'
                 )
 
             messages.success(request, f'Payment of ₹{payment.amount_paid:.2f} recorded successfully.')
@@ -162,17 +163,19 @@ def fine_pay(request, pk):
 
 @login_required
 @librarian_required
+@transaction.atomic
 def fine_waive(request, pk):
     """Waive a fine with administrative audit justification."""
-    fine = get_object_or_404(Fine.objects.select_related('student__user'), pk=pk)
+    fine = get_object_or_404(Fine.objects.select_for_update(), pk=pk)
 
-    if fine.is_paid:
-        messages.error(request, "Cannot waive an already paid fine.")
+    if fine.is_paid or fine.is_waived:
+        messages.error(request, "This fine is already settled.")
         return redirect('fines:fine_detail', pk=pk)
 
     if request.method == 'POST':
         form = FineWaiveForm(request.POST)
         if form.is_valid():
+            waived = fine.balance
             reason = form.cleaned_data['reason']
             fine.is_waived = True
             fine.waived_reason = reason
@@ -183,11 +186,11 @@ def fine_waive(request, pk):
                 user=fine.student.user,
                 ntype='general',
                 title='Fine Waived by Administration',
-                message=f'Your outstanding fine of ₹{fine.amount:.2f} for Fine #{fine.id} was waived. '
+                message=f'Your outstanding fine of ₹{waived:.2f} for Fine #{fine.id} was waived. '
                         f'Reason: {reason}'
             )
 
-            messages.success(request, f'Fine #{fine.id} (₹{fine.amount}) has been waived.')
+            messages.success(request, f'Fine #{fine.id} (₹{waived}) has been waived.')
             return redirect('fines:fine_detail', pk=pk)
     else:
         form = FineWaiveForm()
@@ -204,8 +207,8 @@ def fine_report(request):
     """Financial report: revenue, pending liabilities, waivers, and recent transactions."""
     total_fines_assessed = Fine.objects.aggregate(s=Sum('amount'))['s'] or 0
     total_collected = FinePayment.objects.aggregate(s=Sum('amount_paid'))['s'] or 0
-    total_pending = Fine.objects.filter(is_paid=False, is_waived=False).aggregate(s=Sum('amount'))['s'] or 0
-    total_waived = Fine.objects.filter(is_waived=True).aggregate(s=Sum('amount'))['s'] or 0
+    total_pending = Fine.objects.filter(is_paid=False, is_waived=False).unpaid_amount()
+    total_waived = Fine.objects.filter(is_waived=True).unpaid_amount()
 
     recent_payments = FinePayment.objects.select_related(
         'fine__student__user', 'processed_by'

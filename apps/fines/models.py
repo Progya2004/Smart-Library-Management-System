@@ -2,7 +2,9 @@
 fines/models.py
 Fine calculation, payment records, and librarian waiver tracking.
 """
+from decimal import Decimal
 from django.db import models
+from django.db.models.functions import Greatest
 from django.contrib.auth.models import User
 from django.utils import timezone
 from apps.accounts.models import StudentProfile
@@ -10,7 +12,20 @@ from apps.circulation.models import IssueRecord
 from apps.books.models import LibraryConfig
 
 
+class FineQuerySet(models.QuerySet):
+    def unpaid_amount(self):
+        """Uncollected portion of the selected fines, including partial payments."""
+        return self.annotate(
+            paid=models.Sum('payments__amount_paid', default=0),
+        ).aggregate(total=models.Sum(
+            Greatest(models.F('amount') - models.F('paid'),
+                                      models.Value(Decimal('0'))), default=0,
+        ))['total']
+
+
 class Fine(models.Model):
+    objects = FineQuerySet.as_manager()
+
     issue_record = models.OneToOneField(
         IssueRecord,
         on_delete=models.CASCADE,
@@ -47,6 +62,13 @@ class Fine(models.Model):
 
     def __str__(self):
         return f"Fine: ₹{self.amount} ({self.student.student_id}) - {'Paid' if self.is_paid else 'Unpaid'}"
+
+    @property
+    def balance(self):
+        if self.is_paid or self.is_waived:
+            return Decimal('0.00')
+        paid = self.payments.aggregate(total=models.Sum('amount_paid', default=0))['total']
+        return max(Decimal('0.00'), self.amount - paid)
 
     @property
     def is_outstanding(self):

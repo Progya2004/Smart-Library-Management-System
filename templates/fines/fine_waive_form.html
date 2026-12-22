@@ -6,7 +6,7 @@
 <div class="page-header">
   <div>
     <h1>Waive Fine #{{ fine.id }}</h1>
-    <p>Student: {{ fine.student.full_name }} · Amount to be waived: ₹{{ fine.amount }}</p>
+    <p>Student: {{ fine.student.full_name }} · Amount to be waived: ₹{{ fine.balance }}</p>
   </div>
   <a href="{% url 'fines:fine_detail' pk=fine.pk %}" class="btn btn-ghost">← Back to Fine</a>
 </div>

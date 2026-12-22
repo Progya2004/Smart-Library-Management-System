@@ -7,7 +7,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Q, Count
+from django.db.models import Q, Count, IntegerField
+from django.db.models.functions import Cast, Greatest
+from apps.reservations.queue import update_queue
 from django.core.paginator import Paginator
 
 from .models import Book, BookCopy, Author, Publisher, Category
@@ -23,6 +25,14 @@ def librarian_required(fn):
 
 
 # ─── Book Catalogue & Search ──────────────────────────────────────────────────
+
+def catalogue_books():
+    return Book.objects.select_related('author', 'publisher', 'category').annotate(
+        free_copies=Greatest(0, Cast('available_copies', IntegerField()) - Count(
+            'reservations', filter=Q(reservations__status='active', reservations__expires_at__isnull=False)
+        )),
+    )
+
 
 def book_list(request):
     """
@@ -49,7 +59,7 @@ def book_list(request):
     }
     order_field = valid_sorts.get(sort_by, '-date_added')
 
-    books = Book.objects.select_related('author', 'publisher', 'category').order_by(order_field)
+    books = catalogue_books().order_by(order_field)
 
     if q:
         books = books.filter(
@@ -66,9 +76,9 @@ def book_list(request):
         books = books.filter(publication_year=int(pub_year))
 
     if avail == 'available':
-        books = books.filter(available_copies__gt=0)
+        books = books.filter(free_copies__gt=0)
     elif avail == 'unavailable':
-        books = books.filter(available_copies=0)
+        books = books.filter(free_copies=0)
 
     paginator = Paginator(books, 12)
     page_obj = paginator.get_page(request.GET.get('page'))
@@ -96,7 +106,7 @@ def book_detail(request, pk):
     plus all registered physical copies with availability and condition status.
     """
     book = get_object_or_404(
-        Book.objects.select_related('author', 'publisher', 'category'),
+        catalogue_books(),
         pk=pk
     )
     copies = book.copies.all().order_by('copy_code')
@@ -217,7 +227,10 @@ def copy_add(request, book_pk):
         if form.is_valid():
             copy = form.save(commit=False)
             copy.book = book
-            copy.save()
+            with transaction.atomic():
+                book = Book.objects.select_for_update().get(pk=book_pk)
+                copy.save()
+                update_queue(book)
             messages.success(request, f'Copy {copy.copy_code} added successfully.')
         else:
             for err in form.errors.values():
@@ -227,20 +240,39 @@ def copy_add(request, book_pk):
 
 @login_required
 @librarian_required
+@transaction.atomic
+def copy_repaired(request, pk):
+    copy = get_object_or_404(BookCopy, pk=pk)
+    if request.method == 'POST':
+        book = Book.objects.select_for_update().get(pk=copy.book_id)
+        copy.refresh_from_db()
+        if copy.condition == 'repair':
+            copy.condition = 'good'
+            copy.is_available = True
+            copy.save()
+            update_queue(book)
+    return redirect('books:book_detail', pk=copy.book_id)
+
+
+@login_required
+@librarian_required
+@transaction.atomic
 def copy_delete(request, pk):
     if request.method != 'POST':
         return redirect('books:book_list')
 
     copy = get_object_or_404(BookCopy, pk=pk)
-    book_pk = copy.book.pk
-
-    try:
-        from apps.circulation.models import IssueRecord
-        if IssueRecord.objects.filter(book_copy=copy, status='issued').exists():
-            messages.error(request, f'Cannot delete copy {copy.copy_code} while it is currently issued out.')
-            return redirect('books:book_detail', pk=book_pk)
-    except Exception:
-        pass
+    book_pk = copy.book_id
+    book = Book.objects.select_for_update().get(pk=book_pk)
+    copy.refresh_from_db()
+    from apps.circulation.models import IssueRecord
+    if IssueRecord.objects.filter(book_copy=copy, status='issued').exists():
+        messages.error(request, 'Return this copy before removing it.')
+        return redirect('books:book_detail', pk=book_pk)
+    holds = update_queue(book)
+    if copy.is_available and book.copies.filter(is_available=True).count() <= len(holds):
+        messages.error(request, 'This copy is needed for a current pickup.')
+        return redirect('books:book_detail', pk=book_pk)
 
     code = copy.copy_code
     copy.delete()

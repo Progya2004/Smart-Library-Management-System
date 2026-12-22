@@ -95,7 +95,7 @@
         {% elif fine.is_waived %}
           <div class="alert alert-info">ℹ️ Fine was waived by authorized personnel.</div>
         {% else %}
-          <div class="alert alert-error">⚠️ Payment outstanding: ₹{{ fine.amount }}</div>
+          <div class="alert alert-error">⚠️ Payment outstanding: ₹{{ fine.balance }}</div>
           {% if is_staff %}
             <a href="{% url 'fines:fine_pay' pk=fine.pk %}" class="btn btn-primary w-100">Record Payment</a>
           {% endif %}

@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} — SmartLib</title>
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <h1 class="auth-title">{{ title }}</h1>
+    {% if form %}
+      <form class="reset-form" method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary w-100">
+          {% if validlink %}Save new password{% else %}Send reset link{% endif %}
+        </button>
+      </form>
+    {% elif request.resolver_match.url_name == 'password_reset_done' %}
+      <p>If your email matches an active account, check your inbox for a reset link.</p>
+    {% elif request.resolver_match.url_name == 'password_reset_complete' %}
+      <p>You can now sign in with your new password.</p>
+    {% else %}
+      <p>This link has expired or has already been used.</p>
+      <a href="{% url 'accounts:password_reset' %}">Request another link</a>
+    {% endif %}
+    <div class="auth-footer"><a href="{% url 'accounts:login' %}">Back to sign in</a></div>
+  </main>
+</body>
+</html>

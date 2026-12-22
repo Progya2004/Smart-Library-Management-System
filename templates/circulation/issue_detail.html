@@ -101,7 +101,8 @@
       </div>
       <div class="card-body">
         <div style="font-size:var(--text-2xl); font-weight:800; color:var(--text); margin-bottom:4px;">
-          ₹{{ record.fine.amount }}
+          ₹{{ record.fine.amount }} assessed
+          {% if record.fine.is_outstanding %}<small> · Due ₹{{ record.fine.balance|floatformat:2 }}</small>{% endif %}
         </div>
         <p style="font-size:var(--text-xs); color:var(--text-muted); margin-bottom:12px;">
           Overdue by {{ record.fine.days_overdue }} day{{ record.fine.days_overdue|pluralize }}

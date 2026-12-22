@@ -57,8 +57,4 @@ class StudentProfile(models.Model):
         return self.issue_records.filter(status='issued').count()
 
     def get_pending_fines_total(self):
-        from django.db.models import Sum
-        total = self.fines.filter(is_paid=False, is_waived=False).aggregate(
-            total=Sum('amount')
-        )['total']
-        return total or 0
+        return self.fines.filter(is_paid=False, is_waived=False).unpaid_amount()

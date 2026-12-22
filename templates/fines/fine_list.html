@@ -92,6 +92,7 @@
           <td>{{ fine.days_overdue }} days</td>
           <td style="font-weight:700; font-size:var(--text-base); color:var(--danger);">
             ₹{{ fine.amount }}
+            {% if fine.is_outstanding %}<small> · Due ₹{{ fine.balance|floatformat:2 }}</small>{% endif %}
           </td>
           <td>
             {% if fine.is_paid %}

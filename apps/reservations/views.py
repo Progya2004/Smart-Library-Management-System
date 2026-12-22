@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.core.paginator import Paginator
 
 from .models import Reservation
+from .queue import update_queue
 from apps.books.models import Book
 from apps.accounts.models import StudentProfile
 from apps.notifications.models import Notification
@@ -86,6 +87,12 @@ def reservation_create(request, book_pk):
         return redirect('books:book_detail', pk=book_pk)
 
     with transaction.atomic():
+        book = Book.objects.select_for_update().get(pk=book.pk)
+        holds = update_queue(book)
+        if book.copies.filter(is_available=True).count() > len(holds):
+            messages.info(request, 'A copy is available. Visit the library to check it out.')
+            return redirect('books:book_detail', pk=book.pk)
+
         # 1. Prevent duplicate active reservations
         existing = Reservation.objects.filter(
             book=book,
@@ -106,7 +113,6 @@ def reservation_create(request, book_pk):
             book=book,
             student=student,
             queue_position=position,
-            expires_at=Reservation.calculate_expiry(),
             status='active'
         )
 
@@ -135,7 +141,12 @@ def reservation_cancel(request, pk):
 
     if request.method == 'POST':
         title = reservation.book.title
-        reservation.cancel()
+        with transaction.atomic():
+            book = Book.objects.select_for_update().get(pk=reservation.book_id)
+            reservation.refresh_from_db()
+            if reservation.status == 'active':
+                reservation.cancel()
+                update_queue(book)
         messages.success(request, f"Your reservation for '{title}' has been cancelled.")
 
     if request.user.is_staff:

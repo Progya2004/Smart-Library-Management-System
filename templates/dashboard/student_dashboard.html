@@ -146,7 +146,7 @@
               <span class="badge badge-purple">Pos #{{ res.queue_position }}</span>
             </td>
             <td>
-              {% if res.book.available_copies > 0 and res.queue_position == 1 %}
+              {% if res.expires_at %}
                 <span class="badge badge-green">Ready to Collect</span>
               {% else %}
                 <span class="badge badge-blue">Waiting in Queue</span>

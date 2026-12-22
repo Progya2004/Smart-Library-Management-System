@@ -48,11 +48,11 @@
             {{ res.reserved_at|date:"d M Y, g:i A" }}
           </td>
           <td style="color:var(--text-muted); font-size:var(--text-sm);">
-            {{ res.expires_at|date:"d M Y" }}
+            {{ res.expires_at|date:"d M Y, H:i"|default:"—" }}
           </td>
           <td>
             {% if res.status == 'active' %}
-              {% if res.book.available_copies > 0 and res.queue_position == 1 %}
+              {% if res.expires_at %}
                 <span class="badge badge-green">Ready to Collect!</span>
               {% else %}
                 <span class="badge badge-blue">Waiting</span>

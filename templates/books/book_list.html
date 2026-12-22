@@ -96,8 +96,8 @@
           </td>
           <td style="color:var(--text-muted);">{{ book.publication_year|default:"—" }}</td>
           <td>
-            {% if book.available_copies > 0 %}
-              <span class="badge badge-green">{{ book.available_copies }} of {{ book.total_copies }} available</span>
+            {% if book.free_copies > 0 %}
+              <span class="badge badge-green">{{ book.free_copies }} of {{ book.total_copies }} available</span>
             {% elif book.total_copies > 0 %}
               <span class="badge badge-red">All {{ book.total_copies }} borrowed</span>
             {% else %}

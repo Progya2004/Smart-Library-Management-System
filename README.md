@@ -191,3 +191,23 @@ python manage.py test apps.accounts apps.books apps.circulation apps.fines
 ## License
 
 MIT License — free for educational and personal use.
+
+### Deploying the fines, pickup, repair, and password reset update
+
+Apply the migrations against the production database as part of the release.
+Then initialize pickup windows for existing reservations using the commands below.
+Existing active reservations keep their original queue order. Their old deadlines
+are cleared because those dates were based on joining the queue. Only students
+with a copy available for pickup receive a new deadline.
+
+```shell
+python manage.py migrate
+python manage.py expire_reservations
+```
+
+Password recovery uses Django's email backend. In Vercel, set
+`EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST`,
+`EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and
+`DEFAULT_FROM_EMAIL` for your SMTP provider. The default transport uses STARTTLS
+on port 587. Use a verified sender address. Redeploy after setting these values
+and request a reset for a test account to verify delivery.

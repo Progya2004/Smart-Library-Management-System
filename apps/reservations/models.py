@@ -20,7 +20,7 @@ class Reservation(models.Model):
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='reservations')
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name='reservations')
     reserved_at = models.DateTimeField(default=timezone.now)
-    expires_at = models.DateTimeField()
+    expires_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='active')
     queue_position = models.PositiveIntegerField(default=1)
 
@@ -51,9 +51,3 @@ class Reservation(models.Model):
     def cancel(self):
         self.status = 'cancelled'
         self.save(update_fields=['status'])
-        # Re-index queue positions for remaining active reservations on this book
-        remaining = Reservation.objects.filter(book=self.book, status='active').order_by('reserved_at')
-        for idx, res in enumerate(remaining, start=1):
-            if res.queue_position != idx:
-                res.queue_position = idx
-                res.save(update_fields=['queue_position'])

@@ -47,7 +47,7 @@ def admin_dashboard(request):
     overdue_count = IssueRecord.objects.filter(status='issued', due_date__lt=today).count()
 
     # Financial Metrics
-    pending_fines = Fine.objects.filter(is_paid=False, is_waived=False).aggregate(s=Sum('amount'))['s'] or 0
+    pending_fines = Fine.objects.filter(is_paid=False, is_waived=False).unpaid_amount()
     collected_fines = FinePayment.objects.aggregate(s=Sum('amount_paid'))['s'] or 0
 
     # Top Most Borrowed Books
@@ -120,7 +120,7 @@ def student_dashboard(request):
             student=profile,
             is_paid=False,
             is_waived=False
-        ).aggregate(s=Sum('amount'))['s'] or 0
+        ).unpaid_amount()
 
         # Active Reservations
         reservations = Reservation.objects.filter(

@@ -12,6 +12,7 @@ urlpatterns = [
     path('<int:pk>/delete/',        views.book_delete,   name='book_delete'),
     # Book copies
     path('<int:book_pk>/copies/add/', views.copy_add,   name='copy_add'),
+    path('copies/<int:pk>/repaired/', views.copy_repaired, name='copy_repaired'),
     path('copies/<int:pk>/delete/',   views.copy_delete, name='copy_delete'),
     # Authors
     path('authors/',                views.author_list,   name='author_list'),
