@@ -6,22 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}Login{% endblock %} — Smart Library System</title>
   <link rel="stylesheet" href="{% static 'css/main.css' %}" />
-  <style>
-    body { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4f46e5 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-    .auth-card { background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 2.5rem 2rem; width: 100%; max-width: 440px; }
-    .auth-logo { text-align: center; margin-bottom: 1.5rem; }
-    .auth-logo-icon { font-size: 3rem; margin-bottom: .5rem; }
-    .auth-logo h1 { font-size: var(--text-2xl); font-weight: 800; color: var(--primary); }
-    .auth-logo p  { font-size: var(--text-sm); color: var(--text-muted); }
-    .auth-title { font-size: var(--text-xl); font-weight: 700; color: var(--text); margin-bottom: 1.5rem; text-align: center; }
-    .divider { text-align: center; color: var(--text-muted); font-size: var(--text-sm); margin: 1rem 0; }
-    .auth-footer { text-align: center; font-size: var(--text-sm); color: var(--text-muted); margin-top: 1.5rem; }
-  </style>
 </head>
-<body>
-  <div class="auth-card">
+<body class="auth-page">
+  <main class="auth-card">
     <div class="auth-logo">
-      <div class="auth-logo-icon">📚</div>
+      <div class="auth-logo-icon" aria-hidden="true">📚</div>
       <h1>SmartLib</h1>
       <p>Library Management System</p>
     </div>
@@ -33,7 +22,7 @@
       </div>
     {% endfor %}
 
-    <div class="auth-title">Sign In</div>
+    <h2 class="auth-title">Sign In</h2>
 
     <form method="post" action="{% url 'accounts:login' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}">
       {% csrf_token %}
@@ -58,7 +47,7 @@
         {% endif %}
       </div>
 
-      <button type="submit" class="btn btn-primary w-100 btn-lg" style="margin-top:.5rem;">
+      <button type="submit" class="btn btn-primary w-100 btn-lg">
         Sign In →
       </button>
     </form>
@@ -67,7 +56,7 @@
       Don't have an account?
       <a href="{% url 'accounts:register' %}">Register as Student</a>
     </div>
-  </div>
+  </main>
   <script src="{% static 'js/main.js' %}"></script>
 </body>
 </html>

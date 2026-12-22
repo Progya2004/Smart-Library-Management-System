@@ -66,7 +66,7 @@ class StudentRegistrationForm(forms.Form):
     )
     student_id = forms.CharField(
         max_length=20,
-        widget=forms.TextInput(attrs={'placeholder': 'Student ID (e.g. STU2024001)', 'class': 'form-input'})
+        widget=forms.TextInput(attrs={'aria-describedby': 'student-id-hint', 'class': 'form-input'})
     )
     department = forms.ChoiceField(
         choices=DEPARTMENTS,

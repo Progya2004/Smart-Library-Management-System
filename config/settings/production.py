@@ -26,3 +26,6 @@ SECURE_HSTS_PRELOAD = config('SECURE_HSTS_PRELOAD', default=False, cast=bool)
 
 # Email backend in production: defaults to SMTP (can be overridden via env)
 EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.smtp.EmailBackend')
+
+# The Vercel function bundles source assets without running collectstatic.
+WHITENOISE_USE_FINDERS = config('VERCEL', default=False, cast=bool)
